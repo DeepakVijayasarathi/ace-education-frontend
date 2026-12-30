@@ -1,0 +1,18 @@
+{
+  "common.language": "भाशा",
+  "common.profile": "प्रोफाइल",
+  "common.logout": "लॉग आउट",
+  "login.attendance": "हाजरी",
+  "login.emailLabel": "ईमेल जां मोबाइल नंबर",
+  "login.pin": "पिन",
+  "login.signIn": "साइन इन करो",
+  "parent.attendance": "हाजरी",
+  "parent.grade": "जमात",
+  "parent.school": "स्कूल",
+  "Dashboard": "डैशबोर्ड",
+  "Learning": "पढ़ाई",
+  "Account": "खाता",
+  "Help & Support": "मदद",
+  "Teacher": "अध्यापक",
+  "Student": "विद्यार्थी"
+}

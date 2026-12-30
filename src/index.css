@@ -1,0 +1,634 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 200 33% 98%;
+    --foreground: 214 24% 24%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 214 24% 24%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 214 24% 24%;
+
+    /* L lowered from 44% to 32% — the previous value only cleared 2.81:1 contrast
+       against white primary-foreground text (WCAG AA requires 4.5:1 for body-size
+       text); this is the app's default button variant, so it affected nearly every
+       primary CTA (Sign in, Pay Now, Save, Confirm, ...) across every portal. */
+    --primary: 205 90% 24%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 56 81% 89%;
+    --secondary-foreground: 205 90% 24%;
+
+    --muted: 212 22% 95%;
+    /* L lowered from 46% to 42% — text-muted-foreground on bg-muted (the pattern used by
+       every filter chip, DataTable column header and empty-state caption) only cleared
+       4.35:1 against --muted, just under WCAG AA's 4.5:1 for body-size text. */
+    --muted-foreground: 215 16% 42%;
+
+    --accent: 43 100% 92%;
+    --accent-foreground: 205 90% 18%;
+
+    /* L lowered from 51% to 45% — text-destructive on its own bg-destructive/10 badge
+       (e.g. the "Suspended" user-status pill) only cleared 4.13:1; the darker value also
+       improves destructive-foreground (white) contrast on solid destructive buttons. */
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* L lowered from 42% to 30% — text-success on its own bg-success/15 badge (the
+       "Active"/"Paid"/"Completed" status pill used across every portal) only cleared
+       2.78:1, badly failing WCAG AA's 4.5:1; this is the single most-reused status color
+       in the app. Darkening it also improves success-foreground (white) on solid buttons. */
+    --success: 106 50% 30%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 26 83% 14%;
+
+    --border: 214 20% 89%;
+    --input: 214 20% 89%;
+    --ring: 205 90% 24%;
+
+    --radius: 0.85rem;
+
+    /* Sidebar keeps a constant deep brand-navy identity in both themes */
+    --sidebar: 205 90% 18%;
+    --sidebar-foreground: 220 35% 96%;
+    --sidebar-accent: 43 100% 67%;
+    --sidebar-border: 205 60% 30%;
+  }
+
+  .dark {
+    /* Tells the browser to draw its own controls (date-picker calendar icon, scrollbars, select
+       arrows) for a dark surface; without it the date fields' icon is dark-on-dark and invisible. */
+    color-scheme: dark;
+    --background: 210 45% 8%;
+    --foreground: 210 25% 96%;
+
+    --card: 210 40% 11%;
+    --card-foreground: 210 25% 96%;
+
+    --popover: 210 40% 11%;
+    --popover-foreground: 210 25% 96%;
+
+    --primary: 43 100% 67%;
+    --primary-foreground: 205 90% 14%;
+
+    --secondary: 210 32% 17%;
+    --secondary-foreground: 43 100% 82%;
+
+    --muted: 210 28% 16%;
+    --muted-foreground: 215 16% 65%;
+
+    --accent: 210 30% 19%;
+    --accent-foreground: 210 25% 96%;
+
+    --destructive: 0 70% 58%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 106 45% 55%;
+    --success-foreground: 222 30% 10%;
+
+    --warning: 38 92% 58%;
+    --warning-foreground: 26 83% 12%;
+
+    --border: 210 28% 21%;
+    --input: 210 28% 21%;
+    --ring: 43 100% 67%;
+  }
+
+  /* Login/ForgotPin/ResetPin and the public marketing pages (Home, Store) render a
+     fixed light cream/white brand identity, independent of the app's dark-mode toggle —
+     that control lives inside the authenticated AppShell and these pages keep their own
+     brand-*-token look regardless of it. They still embed shared shadcn primitives
+     (Input, Select, Button, Checkbox, ...) that read the semantic tokens above, so a
+     visitor who turned dark mode on in a previous session and lands back here — logged
+     out, or before ever logging in — would otherwise see those inputs/triggers render
+     with dark's near-black --background/--input floating inside the light card. Pinning
+     the same 15 tokens back to their light :root values on these pages' own root wrapper
+     closes that gap; kept as a literal duplicate (not a var() reference to :root) because
+     .dark's rules on <html> would otherwise still win via source order. */
+  .theme-light-scope {
+    /* `color` is inherited, not recomputed per custom-property scope — a plain element
+       below here with no explicit text-* class (e.g. ui/input.tsx's <input>, which only
+       sets bg-background/border-input, never its own text color) would otherwise keep
+       inheriting <body>'s already-resolved dark-mode --foreground (near-white) straight
+       through this scope, rendering as washed-out pale text on the light card. Setting
+       color explicitly here gives everything below a fresh, correctly-light inheritance
+       root instead of only fixing the tokens that are re-read via var() on each element. */
+    color: hsl(var(--foreground));
+    --background: 200 33% 98%;
+    --foreground: 214 24% 24%;
+    --card: 0 0% 100%;
+    --card-foreground: 214 24% 24%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 214 24% 24%;
+    --primary: 205 90% 24%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 56 81% 89%;
+    --secondary-foreground: 205 90% 24%;
+    --muted: 212 22% 95%;
+    --muted-foreground: 215 16% 42%;
+    --accent: 43 100% 92%;
+    --accent-foreground: 205 90% 18%;
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 106 50% 30%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 26 83% 14%;
+    --border: 214 20% 89%;
+    --input: 214 20% 89%;
+    --ring: 205 90% 24%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    /* Plain CSS: @apply here would copy every .bg-background rule below onto body. */
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  ::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.3);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: var(--app-font, "Poppins"), system-ui, sans-serif;
+  }
+  /* Soft role-tinted glow behind page content; --primary is repointed per portal in AppShell. */
+  .app-content-glow {
+    background-image: radial-gradient(ellipse 60% 50% at 50% -10%, hsl(var(--primary) / 0.07), transparent 70%);
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+/* Heading underline, copied from aceeducations.com: one hand-drawn scribble that wipes in,
+   holds, fades and repeats. */
+.ace-hl {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+}
+.ace-hl::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -10px;
+  right: -10px;
+  bottom: -9px;
+  height: 20px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 30' preserveAspectRatio='none'%3E%3Cpath d='M6 8C120 3 370 3 494 9C330 9 170 11 66 18C180 14 320 15 404 18C330 19 260 20 205 25' fill='none' stroke='%23FFCF59' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  animation: ace-draw 9.2s infinite;
+}
+@keyframes ace-draw {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 1;
+  }
+  13%,
+  94% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+  99%,
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ace-hl::after {
+    animation: none;
+  }
+}
+
+/* Signed-in app theme in ACE Education colours: navy text, bright child-friendly colours,
+   Baloo 2 for headings and figures, Nunito for everything else.
+   AppShell puts .app-skin on <body> so dialogs and menus, which portal there, get it too. */
+body.app-skin {
+  --app-font: "Nunito";
+  --app-heading: "Baloo 2", "Nunito", system-ui, sans-serif;
+  --radius: 1rem;
+  font-family: var(--app-font), system-ui, sans-serif;
+
+  --background: 255 60% 99%;
+  --foreground: 244 72% 22%;
+  --card: 0 0% 100%;
+  --card-foreground: 244 72% 22%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 244 72% 22%;
+  --primary: 244 72% 24%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 257 100% 95%;
+  --secondary-foreground: 244 72% 22%;
+  --muted: 257 80% 96%;
+  --muted-foreground: 244 24% 40%;
+  --accent: 257 100% 94%;
+  --accent-foreground: 244 72% 22%;
+  --border: 255 45% 91%;
+  --input: 255 40% 87%;
+  --ring: 257 80% 55%;
+  /* Darker than :root so small badges stay readable on zebra rows and pastel cards. */
+  --success: 106 50% 25%;
+  --destructive: 0 72% 40%;
+  --sidebar: 255 62% 17%;
+  --sidebar-foreground: 45 55% 94%;
+  --sidebar-accent: 43 85% 62%;
+  --sidebar-border: 43 55% 45%;
+}
+.dark body.app-skin {
+  --background: 232 24% 9%;
+  --foreground: 232 30% 96%;
+  --card: 232 22% 12%;
+  --card-foreground: 232 30% 96%;
+  --popover: 232 22% 12%;
+  --popover-foreground: 232 30% 96%;
+  /* Light enough to read as text on the dark cards, so what sits on top of them is dark. */
+  --primary: 232 92% 76%;
+  --primary-foreground: 244 72% 14%;
+  --destructive: 0 88% 74%;
+  --destructive-foreground: 0 60% 10%;
+  --success: 106 45% 55%;
+  /* For amber text on a dark surface; solid amber puts the brown back, below. */
+  --warning-foreground: 46 97% 65%;
+  --secondary: 232 20% 19%;
+  --secondary-foreground: 232 90% 86%;
+  --muted: 232 18% 17%;
+  --muted-foreground: 232 12% 68%;
+  --accent: 232 22% 21%;
+  --accent-foreground: 232 30% 96%;
+  --border: 232 18% 22%;
+  --input: 232 18% 22%;
+  --ring: 232 92% 76%;
+  --sidebar: 232 70% 11%;
+  --sidebar-foreground: 232 30% 92%;
+  --sidebar-border: 232 30% 26%;
+}
+
+/* Purple menu, sunny yellow actions, pastel panels. */
+body.app-skin aside {
+  background-image: linear-gradient(180deg, #5b2bc4 0%, #44209c 50%, #2f1672 100%);
+}
+body.app-skin aside [class*="text-sidebar-foreground/"] {
+  color: hsl(var(--sidebar-foreground) / 0.86);
+}
+body.app-skin aside nav p {
+  color: #ffdf80;
+  letter-spacing: 0.1em;
+}
+body.app-skin header {
+  border-bottom: 1px solid hsl(var(--border));
+}
+body.app-skin :is(h1, h2, h3, .kpi-card .font-bold, .pastel-panel .text-3xl) {
+  font-family: var(--app-heading);
+  letter-spacing: 0;
+}
+/* Nunito reads lighter than Poppins, so step the in-between weights up. */
+body.app-skin .font-medium { font-weight: 600; }
+body.app-skin .font-semibold { font-weight: 700; }
+body.app-skin .font-bold { font-weight: 800; }
+body.app-skin main h1 {
+  font-size: 1.875rem;
+  line-height: 1.2;
+}
+html:not(.dark) body.app-skin main [class*="shadow"]:is(div):not(.kpi-card) {
+  border-color: hsl(var(--border));
+}
+.royal-hero {
+  background:
+    radial-gradient(circle at 92% 115%, #ffc52e 0 70px, transparent 71px),
+    radial-gradient(circle at 80% -25%, rgb(255 255 255 / 0.16) 0 80px, transparent 81px),
+    linear-gradient(115deg, #5b21b6, #7c3aed 60%, #db2777);
+  box-shadow: 0 14px 34px -18px rgb(42 22 112 / 0.7);
+  color: #fdf6e0;
+}
+body.app-skin .royal-hero h1 {
+  color: #ffe08a;
+}
+/* On a phone the text runs the full width, over the pink end and the sun: darken one, shrink the other. */
+@media (max-width: 639px) {
+  .royal-hero {
+    background:
+      radial-gradient(circle at 96% 112%, #ffc52e 0 44px, transparent 45px),
+      linear-gradient(115deg, #5b21b6, #6d28d9 60%, #9d174d);
+  }
+}
+body.app-skin :is(button, a).bg-primary {
+  background-image: linear-gradient(135deg, #ffdc5e, #ffb930);
+  background-color: #e9c35a;
+  color: #1c0f4f;
+}
+body.app-skin :is(button, a).border-input.bg-background:not([role="combobox"]) {
+  background-color: #ede4ff;
+  border-color: transparent;
+}
+body.app-skin thead {
+  background-color: var(--tone-soft);
+}
+body.app-skin thead th {
+  color: var(--tone-ink);
+}
+body.app-skin [role="tablist"] {
+  background: transparent;
+  height: auto;
+  gap: 0.375rem;
+}
+body.app-skin [role="tab"] {
+  background: #ede4ff;
+  color: hsl(244 72% 22%);
+  border-radius: 0.75rem;
+  padding: 0.5rem 1rem;
+}
+body.app-skin [role="tab"][data-state="active"] {
+  background: #ffd24a;
+}
+.dark body.app-skin :is(thead, [role="tab"]:not([data-state="active"]), :is(button, a).border-input.bg-background) {
+  background-color: hsl(var(--muted));
+  color: hsl(var(--foreground));
+}
+
+body.app-skin .portal-chip {
+  background: rgb(212 175 55 / 0.14);
+  border-color: #d4af37;
+}
+body.app-skin .portal-chip span {
+  color: #f6d77a;
+}
+
+/* Stat cards cycle through the four pastels in every portal. */
+html:not(.dark) body.app-skin .kpi-card { border-color: transparent; border-radius: 1.25rem; }
+html:not(.dark) body.app-skin .kpi-card:nth-child(4n + 1) { background: linear-gradient(145deg, #fff6d6, #ffe08a); }
+html:not(.dark) body.app-skin .kpi-card:nth-child(4n + 2) { background: linear-gradient(145deg, #f3edff, #d3c0ff); }
+html:not(.dark) body.app-skin .kpi-card:nth-child(4n + 3) { background: linear-gradient(145deg, #e6fbf0, #a9ebc9); }
+html:not(.dark) body.app-skin .kpi-card:nth-child(4n + 4) { background: linear-gradient(145deg, #e8f3ff, #b2d6ff); }
+
+.dark body.app-skin .kpi-card { --kpi: #ff9d2e; border-color: color-mix(in srgb, var(--kpi) 38%, #171a2b); border-radius: 1.25rem; background: linear-gradient(145deg, color-mix(in srgb, var(--kpi) 14%, #171a2b), color-mix(in srgb, var(--kpi) 30%, #171a2b)); }
+.dark body.app-skin .kpi-card:nth-child(4n + 2) { --kpi: #a78bfa; }
+.dark body.app-skin .kpi-card:nth-child(4n + 3) { --kpi: #34d399; }
+.dark body.app-skin .kpi-card:nth-child(4n + 4) { --kpi: #60a5fa; }
+.dark body.app-skin .kpi-card .text-muted-foreground { color: hsl(232 30% 82%); }
+/* The trend pill's faint green or red is lost on a pastel: give it a near-white base. */
+html:not(.dark) body.app-skin .kpi-card :is([class*="bg-success/"], [class*="bg-destructive/"]):is(span):not(.kpi-icon-alert) {
+  background: rgb(255 255 255 / 0.75);
+}
+
+.dark body.app-skin .kpi-card :is([class*="bg-success/"], [class*="bg-destructive/"]):is(span):not(.kpi-icon-alert) {
+  background: rgb(10 12 24 / 0.55);
+}
+
+/* Phone: stat cards two to a row; an odd last one takes the full width. */
+@media (max-width: 639px) {
+  body.app-skin .grid:has(> .kpi-card + .kpi-card) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  body.app-skin .grid:has(> .kpi-card + .kpi-card) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  body.app-skin .grid:has(> .kpi-card + .kpi-card) > .p-5 { padding: 0.875rem; }
+  body.app-skin .grid:has(> .kpi-card + .kpi-card) > .p-5,
+  body.app-skin .grid > .kpi-card > .justify-between { gap: 0.5rem; }
+  body.app-skin .grid > .kpi-card :is(.kpi-icon, .kpi-icon-warning, .kpi-icon-alert) { width: 2rem; height: 2rem; }
+  /* The admin overview's cards print the figure at a fixed size, cutting off "₹4,86,200". */
+  body.app-skin .grid > .kpi-card .truncate.text-2xl { font-size: 1.125rem; }
+}
+
+/* Cards respond to the pointer in every portal. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  body.app-skin .kpi-card { transition: transform 0.2s, box-shadow 0.2s; }
+  body.app-skin .kpi-card:hover { transform: translateY(-4px); }
+}
+
+/* Colour tones. AppShell gives each menu item a tone and puts the current page's on <main>;
+   everything below reads these variables. White on --tone-a and --tone-b clears 4.5:1;
+   --tone-c is brighter, for icons and decoration only. */
+body.app-skin,
+body.app-skin [data-tone="0"] { --tone-a: #5b21b6; --tone-b: #7c3aed; --tone-c: #a855f7; --tone-soft: #ede4ff; --tone-ink: #4c1d95; }
+body.app-skin [data-tone="1"] { --tone-a: #1e40af; --tone-b: #2563eb; --tone-c: #0e8fd8; --tone-soft: #dbeafe; --tone-ink: #1e3a8a; }
+body.app-skin [data-tone="2"] { --tone-a: #9d174d; --tone-b: #db2777; --tone-c: #f0528f; --tone-soft: #fce7f3; --tone-ink: #831843; }
+body.app-skin [data-tone="3"] { --tone-a: #155e75; --tone-b: #0e7490; --tone-c: #0d9488; --tone-soft: #cffafe; --tone-ink: #164e63; }
+body.app-skin [data-tone="4"] { --tone-a: #9a3412; --tone-b: #c2410c; --tone-c: #f0700f; --tone-soft: #ffedd5; --tone-ink: #7c2d12; }
+body.app-skin [data-tone="5"] { --tone-a: #166534; --tone-b: #15803d; --tone-c: #16a34a; --tone-soft: #dcfce7; --tone-ink: #14532d; }
+.dark body.app-skin,
+.dark body.app-skin [data-tone] {
+  --tone-soft: color-mix(in srgb, var(--tone-b) 28%, #171a2b);
+  --tone-ink: #f1eeff;
+}
+
+body.app-skin .tone-solid {
+  background: linear-gradient(135deg, var(--tone-b), var(--tone-c));
+  color: #fff;
+}
+body.app-skin .tone-soft {
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+  border-color: transparent;
+}
+
+body.app-skin .app-content-glow {
+  background-image:
+    radial-gradient(ellipse 55% 420px at 100% 0, color-mix(in srgb, var(--tone-b) 16%, transparent), transparent 75%),
+    radial-gradient(ellipse 45% 380px at 0 0, rgb(255 210 74 / 0.16), transparent 75%);
+}
+
+body.app-skin .page-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 1.25rem 1.5rem;
+  border-radius: 1.25rem;
+  background: linear-gradient(115deg, var(--tone-a), var(--tone-b) 65%);
+  box-shadow: 0 14px 30px -16px var(--tone-a);
+  color: #fff;
+}
+body.app-skin .page-banner :is(h1, p) {
+  color: #fff;
+}
+body.app-skin .page-banner-chip {
+  background: #ffd24a;
+  color: #1c0f4f;
+}
+/* Loose text, labels and status pills passed as header actions must stay readable on the banner. */
+body.app-skin .page-banner-actions > :is(label, span, p) {
+  color: #fff;
+}
+body.app-skin .page-banner-actions :is([class*="bg-success/"], [class*="bg-destructive/"], [class*="bg-warning/"], [class*="bg-primary/"]):is(div, span) {
+  background: hsl(var(--card));
+}
+body.app-skin .page-banner-actions :is(input, select, [role="combobox"], .bg-card, .bg-background) {
+  color: hsl(var(--foreground));
+}
+body.app-skin .page-banner-art {
+  position: absolute;
+  z-index: -1;
+  top: -1.5rem;
+  right: 18%;
+  width: 9rem;
+  height: 9rem;
+  opacity: 0.14;
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+
+body.app-skin main tbody tr:nth-child(even) {
+  background-color: color-mix(in srgb, var(--tone-soft) 32%, transparent);
+}
+body.app-skin main tbody tr:hover {
+  background-color: color-mix(in srgb, var(--tone-soft) 70%, transparent);
+}
+/* DataTable's last column stays in view while the rest scrolls under it, so it needs a solid
+   background: the card colour with the row's own tint (zebra, hover) laid on top. */
+/* Capped so a column with many buttons can never grow wide enough to stick out past the
+   frame and paint over the other (non-sticky) columns' cells, which sit at their normal
+   flow position regardless of how wide this sticky one renders. A consumer with more
+   buttons than fit on one line at this width needs them to wrap (see DemoScheduling's
+   actions column), not to make this cell wider. */
+.dt-actions {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  max-width: 20rem;
+  background: linear-gradient(var(--row-tint, transparent), var(--row-tint, transparent)), hsl(var(--card));
+}
+tbody tr:hover > .dt-actions { --row-tint: hsl(var(--muted) / 0.4); }
+body.app-skin thead .dt-actions { --row-tint: var(--tone-soft); }
+.dark body.app-skin thead .dt-actions { --row-tint: hsl(var(--muted)); }
+body.app-skin main tbody tr:nth-child(even) > .dt-actions { --row-tint: color-mix(in srgb, var(--tone-soft) 32%, transparent); }
+body.app-skin main tbody tr:hover > .dt-actions { --row-tint: color-mix(in srgb, var(--tone-soft) 70%, transparent); }
+[data-more-right] .dt-actions::before {
+  content: "";
+  position: absolute;
+  inset: 0 100% 0 auto;
+  width: 1.25rem;
+  background: linear-gradient(to left, rgb(28 15 79 / 0.14), transparent);
+  pointer-events: none;
+}
+.dark [data-more-right] .dt-actions::before { background: linear-gradient(to left, rgb(0 0 0 / 0.5), transparent); }
+/* The row's focus ring is painted under this cell, so repeat it here. */
+tr:focus-visible > .dt-actions {
+  box-shadow: inset 0 2px hsl(var(--ring)), inset 0 -2px hsl(var(--ring)), inset -2px 0 hsl(var(--ring));
+}
+body.app-skin .empty-state {
+  background: color-mix(in srgb, var(--tone-soft) 55%, transparent);
+  border-color: var(--tone-b);
+}
+
+@media (max-width: 639px) {
+  body.app-skin .page-banner-art {
+    right: -1.5rem;
+    width: 7rem;
+    height: 7rem;
+  }
+}
+/* Wide enough that the text never reaches the bright end, where white would be hard to read. */
+@media (min-width: 1280px) {
+  body.app-skin .page-banner {
+    background:
+      radial-gradient(circle at 97% 120%, rgb(255 210 74 / 0.9) 0 60px, transparent 61px),
+      radial-gradient(circle at 74% -30%, rgb(255 255 255 / 0.14) 0 80px, transparent 81px),
+      linear-gradient(115deg, var(--tone-b) 60%, var(--tone-c));
+  }
+}
+/* Dashboard panels stay pastel in dark mode, so their text must stay dark there too. */
+.dark body.app-skin .pastel-panel {
+  --foreground: 244 72% 22%;
+  --muted-foreground: 244 24% 40%;
+  --card: 0 0% 100%;
+  --primary: 244 72% 24%;
+  --primary-foreground: 0 0% 100%;
+  --destructive: 0 72% 40%;
+  --success: 106 50% 25%;
+  --warning-foreground: 26 83% 14%;
+  color: hsl(var(--foreground));
+}
+/* Text on solid amber stays dark brown (bg-warning/90 and up count as solid). */
+.dark body.app-skin :is(.bg-warning, [class*="bg-warning/9"]) {
+  --warning-foreground: 26 83% 12%;
+}
+/* --primary is pale in dark mode, so a white knob would vanish on a switch that is on. */
+.dark body.app-skin [role="switch"][data-state="checked"] > span {
+  background: #1c0f4f;
+}
+
+body.app-skin .kpi-icon-warning {
+  color: #451a03;
+  background: #fbbf24;
+}
+body.app-skin .kpi-icon-alert {
+  color: #fff;
+  background: #b91c1c;
+}
+body.app-skin .kpi-icon {
+  color: #fff;
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
+}
+body.app-skin .kpi-card:nth-child(4n + 1) .kpi-icon { background: linear-gradient(135deg, #ea580c, #f97316); }
+body.app-skin .kpi-card:nth-child(4n + 3) .kpi-icon { background: linear-gradient(135deg, #15803d, #16a34a); }
+body.app-skin .kpi-card:nth-child(4n + 4) .kpi-icon { background: linear-gradient(135deg, #2563eb, #0e8fd8); }
+
+/* Initials on a full-strength avatar colour: dark ink in both themes, white fails on yellow and orange. */
+.avatar-solid { color: #0d0628; }
+
+/* Avatar initials: screens pass a pale inline colour, so this has to be !important to win. */
+body.app-skin .avatar-fallback:not(.tone-solid) { color: #1c0f4f !important; }
+.dark body.app-skin .avatar-fallback:not(.tone-solid) { color: #f1eeff !important; }
+.dark body.app-skin [role="tab"][data-state="active"] .avatar-fallback:not(.tone-solid) { color: #1c0f4f !important; }
+
+/* Dark mode paints outline buttons in the plain text colour; Cancel and Delete keep their red. */
+.dark body.app-skin :is(button, a).text-destructive.border-input.bg-background { color: hsl(var(--destructive)); }
+/* The half-strength fill leaves the dash unreadable on a dark card. */
+.dark body.app-skin [role="checkbox"][data-state="indeterminate"] { background: hsl(var(--primary)); }
+
+/* Selected toggle (outline button, pill button or any round bordered chip): pair with aria-pressed. */
+body.app-skin button[aria-pressed="true"]:is(.border-input.bg-background, .rounded-full.border) {
+  --warning-foreground: 26 83% 14%;
+  background: #ffd24a;
+  border-color: #e0a800;
+  color: #1c0f4f;
+}
+
+/* Half-transparent disabled buttons turn muddy on the coloured banner. */
+body.app-skin .page-banner-actions :is(button:disabled, [aria-disabled="true"]) {
+  opacity: 1;
+  background: #ece9f7;
+  border-color: transparent;
+  color: #5d5880;
+  box-shadow: none;
+}
+
+/* Faded small print fails contrast at these steps. */
+body.app-skin :is(.text-muted-foreground\/70, .text-muted-foreground\/80) { color: hsl(var(--muted-foreground)); }

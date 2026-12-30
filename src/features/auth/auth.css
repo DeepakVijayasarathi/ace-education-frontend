@@ -1,0 +1,82 @@
+/* Signed-out screens (login, PIN reset, 404, portal select) in the signed-in theme's fonts and
+   colours. Put .auth-skin beside .theme-light-scope on the page root: always light, whatever the
+   visitor's dark-mode setting. Lists and menus portal to <body>, hence the :has() twin. */
+.auth-skin.auth-skin,
+body:has(.auth-skin) {
+  color-scheme: light;
+  --app-font: "Nunito";
+  --radius: 1rem;
+  --background: 255 60% 99%;
+  --foreground: 244 72% 22%;
+  --card: 0 0% 100%;
+  --card-foreground: 244 72% 22%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 244 72% 22%;
+  --primary: 244 72% 24%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 257 100% 95%;
+  --secondary-foreground: 244 72% 22%;
+  --muted: 257 80% 96%;
+  --muted-foreground: 244 24% 40%;
+  --accent: 257 100% 94%;
+  --accent-foreground: 244 72% 22%;
+  --border: 255 45% 91%;
+  --input: 255 40% 82%;
+  --ring: 257 80% 55%;
+  font-family: var(--app-font), system-ui, sans-serif;
+  color: hsl(var(--foreground));
+}
+
+.auth-skin {
+  background-color: #f8f4ff;
+  background-image:
+    radial-gradient(ellipse 70% 480px at 100% 0, #ffe9a8, transparent 72%),
+    radial-gradient(ellipse 80% 560px at 0 100%, #dccbff, transparent 72%);
+}
+.auth-skin :is(h1, h2, h3) {
+  font-family: "Baloo 2", "Nunito", system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+/* Nunito reads lighter than Poppins, so step the in-between weights up. */
+.auth-skin .font-medium { font-weight: 600; }
+.auth-skin .font-semibold { font-weight: 700; }
+.auth-skin .font-bold { font-weight: 800; }
+
+/* Same sunny main button as inside the app. */
+.auth-skin :is(button, a).bg-primary {
+  background-color: #ffc83f;
+  background-image: linear-gradient(135deg, #ffdc5e, #ffb930);
+  color: #1c0f4f;
+}
+.auth-skin :is(button, a).bg-primary:hover {
+  background-image: linear-gradient(135deg, #ffd24a, #ffa90f);
+}
+
+.auth-card {
+  border-radius: 1.75rem;
+  background: #fff;
+  box-shadow: 0 24px 60px -24px rgb(42 22 112 / 0.4);
+}
+/* Round badge above a card's heading. White on both ends of the gradient clears 3:1 for icons. */
+.auth-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin: 0 auto 1rem;
+  border-radius: 1.25rem;
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  color: #fff;
+}
+.auth-icon-success { background: linear-gradient(135deg, #166534, #15803d); }
+.auth-icon-error { background: linear-gradient(135deg, #b91c1c, #dc2626); }
+
+/* Login's picture side: the website's waves tinted by the theme instead of flat grey. */
+.auth-artwork {
+  background:
+    url("/landing/waves.webp") bottom / cover no-repeat,
+    linear-gradient(170deg, #dfd0ff, #fdeefa 45%, #fff3c4 80%);
+  background-blend-mode: multiply;
+}

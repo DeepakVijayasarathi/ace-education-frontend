@@ -1,0 +1,12 @@
+node_modules
+dist
+.git
+.github
+Docs
+*.tsbuildinfo
+# .env.production must stay in the build context — it configures the bundle.
+.env.development
+.env.local
+.env.*.local
+Dockerfile
+.dockerignore

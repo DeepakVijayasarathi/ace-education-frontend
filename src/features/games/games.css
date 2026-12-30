@@ -1,0 +1,86 @@
+/* Learning games. Colours come from the page's data-tone (index.css): each game has its own tone,
+   Easy is always green and Challenge always orange. Right and wrong never rely on colour alone:
+   the components add a tick or cross, and wrong answers also get a dashed edge and strike-through. */
+.game-level,
+.game-card-back {
+  background: linear-gradient(135deg, var(--tone-b), var(--tone-a));
+  color: #fff;
+  box-shadow: 0 4px 0 var(--tone-a);
+}
+.game-stage.game-stage {
+  /* !important: index.css repaints every shadowed card border in light mode. */
+  border-top: 6px solid var(--tone-b) !important;
+}
+.game-prompt {
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+.game-progress {
+  background: var(--tone-soft);
+}
+.game-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--tone-b), var(--tone-c));
+}
+.game-option {
+  border: 2px solid var(--tone-b);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+.game-option.is-open {
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+}
+.game-option.is-used {
+  border-style: dashed;
+  background: transparent;
+  color: transparent;
+}
+.game-option.is-right {
+  border-color: #14532d;
+  background: #15803d;
+  color: #fff;
+}
+.game-option.is-wrong {
+  border: 2px dashed #b91c1c;
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+.game-answer {
+  border: 2px dashed var(--tone-b);
+}
+.game-answer.is-right {
+  border: 2px solid #15803d;
+  background: #dcfce7;
+}
+.game-answer.is-wrong {
+  border: 2px dashed #b91c1c;
+  background: #fee2e2;
+}
+
+:is(.game-level, .game-card-back, .game-option):focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.game-level, .game-card-back, .game-option) {
+    transition: transform 0.15s, filter 0.15s;
+  }
+  :is(.game-level, .game-card-back, .game-option:not(.is-used, .is-wrong, .is-right)):active {
+    transform: translateY(2px) scale(0.98);
+  }
+  .game-option.is-right {
+    animation: game-pop 0.35s ease-out;
+  }
+  @keyframes game-pop {
+    50% { transform: scale(1.06); }
+  }
+}
+@media (hover: hover) {
+  :is(.game-level, .game-card-back, .game-option:not(.is-used, .is-wrong, .is-right)):hover {
+    filter: brightness(1.07) saturate(1.15);
+  }
+}

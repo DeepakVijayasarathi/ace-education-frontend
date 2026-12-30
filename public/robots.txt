@@ -1,0 +1,14 @@
+User-agent: *
+Disallow: /admin
+Disallow: /subadmin
+Disallow: /teacher
+Disallow: /parent
+Disallow: /student
+Disallow: /login
+Disallow: /portal-select
+Disallow: /itadmin
+Disallow: /executive
+Disallow: /admission
+Disallow: /coordinator
+Disallow: /management
+Allow: /

@@ -1,0 +1,18 @@
+{
+  "common.language": "भाषा",
+  "common.logout": "निर्गमनम्",
+  "login.attendance": "उपस्थितिः",
+  "login.welcome": "पुनः स्वागतम्",
+  "login.signIn": "प्रविशतु",
+  "parent.welcomeBack": "पुनः स्वागतम्, {name}",
+  "parent.attendance": "उपस्थितिः",
+  "parent.grade": "कक्षा",
+  "parent.school": "विद्यालयः",
+  "Learning": "अध्ययनम्",
+  "Help & Support": "साहाय्यम्",
+  "My Classes": "मम कक्षाः",
+  "My Students": "मम छात्राः",
+  "Courses": "पाठ्यक्रमाः",
+  "Teacher": "शिक्षकः",
+  "Student": "छात्रः"
+}

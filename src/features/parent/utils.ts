@@ -1,0 +1,143 @@
+import { addDays, differenceInCalendarDays, differenceInMinutes, format, subDays } from "date-fns";
+import type { ClassSession, Resource } from "@/types";
+import { SESSIONS } from "@/data/sessions";
+import { apiEnabled } from "@/lib/api";
+import { localToUtcIso } from "@/lib/datetime";
+
+/**
+ * Fixed "now" for this mock universe (today is 2026-07-09 per the product brief).
+ * Keeping it as a constant — rather than `new Date()` — makes the join-window,
+ * "upcoming vs past" splits and recording-expiry countdowns deterministic for the demo.
+ */
+export const MOCK_NOW = new Date("2026-07-09T16:25:00");
+
+/**
+ * Value -> friendly label for the enrollment form's "Preferred time slot" select
+ * (see Enrollment.tsx). Shared here so any other screen rendering a submitted
+ * enrollment's raw preferredTime value (e.g. Dashboard's PendingEnrollments) shows
+ * the same human-readable label instead of the raw stored key ("morning").
+ */
+export const PREFERRED_TIME_LABELS: Record<string, string> = {
+  morning: "Morning (8am–12pm)",
+  afternoon: "Afternoon (12pm–4pm)",
+  evening: "Evening (4pm–8pm)",
+};
+
+export const TODAY_ISO = format(MOCK_NOW, "yyyy-MM-dd");
+export const YESTERDAY_ISO = format(subDays(MOCK_NOW, 1), "yyyy-MM-dd");
+
+/** Real clock against real API sessions; the fixed demo clock against mock data. */
+function now(): Date {
+  return apiEnabled() ? new Date() : MOCK_NOW;
+}
+
+// session.date/startTime are the signed-in user's own timezone's wall-clock values (see
+// toFrontendSession) — parse them the same way rather than the browser's own timezone, so
+// join-window checks (isJoinable, minutesUntilStart) are correct no matter what
+// machine/clock this runs on. Demo mode's mock SESSIONS data uses the same date/time
+// shape, so this applies uniformly either way.
+export function sessionStart(session: ClassSession): Date {
+  return new Date(localToUtcIso(session.date, session.startTime));
+}
+
+export function minutesUntilStart(session: ClassSession): number {
+  return differenceInMinutes(sessionStart(session), now());
+}
+
+// "rescheduled" marks the *old* session record a reschedule moved off of — the backend
+// leaves it in place (status Rescheduled) as a historical pointer and creates a brand new
+// Scheduled session for the new time. Treating "rescheduled" as joinable made that dead
+// record show up as a second "Join" button alongside the real, new session.
+const JOINABLE_STATUSES: ClassSession["status"][] = ["scheduled", "demo"];
+
+// This deployment's Jitsi has no duration cap and classes legitimately run past their
+// scheduled slot (JitsiLive.tsx's own "Continue Class" flow exists for exactly that) — so
+// this button can't cut off the instant `duration` elapses, or a teacher/parent who gets
+// disconnected from a class still genuinely running can never rejoin. The backend
+// (SessionService.GetJitsiJoinAsync) is the real, authoritative gate: it allows a rejoin at
+// any time once the session is actually InProgress, and only enforces this window for a
+// session that was never started at all. This button's cutoff just needs to not be *more*
+// restrictive than that — a generous multi-hour grace period, not the exact scheduled length.
+const JOIN_WINDOW_GRACE_HOURS = 3;
+
+/** A class is joinable from 10 minutes before start until a generous grace period past it —
+ *  the backend is the real gatekeeper for anything more precise than that (see comment above). */
+export function isJoinable(session: ClassSession): boolean {
+  if (!JOINABLE_STATUSES.includes(session.status)) return false;
+  // Client: Join is open at all times -- no "opens 10 minutes before" wait any more (the backend
+  // allows it too); it only closes a few hours after the class ends.
+  return minutesUntilStart(session) > -(JOIN_WINDOW_GRACE_HOURS * 60);
+}
+
+/**
+ * The teacher's own "Start Class" — open "all the time" (client, reported live): any time before
+ * the class, and until 3 hours after its scheduled end even if the system already auto-marked it
+ * (No-Show, or Completed because nobody had joined yet). Only a cancelled/moved class is closed.
+ * Mirrors SessionService.GetJitsiJoinAsync's teacher rule.
+ */
+export function isTeacherJoinable(session: ClassSession): boolean {
+  if (session.status === "cancelled" || session.status === "rescheduled") return false;
+  const endPlusGrace = sessionStart(session).getTime() + (session.duration + JOIN_WINDOW_GRACE_HOURS * 60) * 60_000;
+  if (now().getTime() > endPlusGrace) return false;
+  if (JOINABLE_STATUSES.includes(session.status) || session.status === "noshow") return true;
+  // A class already taught and ended shows its record instead; an auto-"completed" one can still
+  // be joined while its scheduled time is running.
+  return session.status === "completed" && now().getTime() < sessionStart(session).getTime() + session.duration * 60_000;
+}
+
+export function joinHint(session: ClassSession): string {
+  const minsUntil = minutesUntilStart(session);
+  if (minsUntil <= -(JOIN_WINDOW_GRACE_HOURS * 60)) return "This class has ended";
+  return "Ready to join";
+}
+
+export function compareSessionAsc(a: ClassSession, b: ClassSession): number {
+  return sessionStart(a).getTime() - sessionStart(b).getTime();
+}
+
+export function compareSessionDesc(a: ClassSession, b: ClassSession): number {
+  return sessionStart(b).getTime() - sessionStart(a).getTime();
+}
+
+export function daysUntil(dateStr: string): number {
+  return differenceInCalendarDays(new Date(dateStr), now());
+}
+
+/**
+ * Recordings live on the ClassSession (recordingAvailable / recordingExpiresOn), not on the
+ * Resource entry itself — find the session a "recording" type Resource corresponds to so we
+ * can read its 15-day expiry window.
+ */
+export function findRecordingSession(resource: Resource): ClassSession | undefined {
+  // The mock session lookup is demo-only — a real API resource must never pick up a
+  // fabricated expiry from the demo SESSIONS table.
+  if (apiEnabled()) return undefined;
+  return SESSIONS.find(
+    (s) => s.batchId === resource.batchId && s.date === resource.uploadedOn && s.recordingAvailable
+  );
+}
+
+/** Shared by recordingExpiryLabel (mock ClassSession) and the real Recordings page (real SessionRecording.expiresAtUtc). */
+export function expiryLabelFor(expiresOn: string | undefined): { label: string; expired: boolean } {
+  if (!expiresOn) return { label: "Expiry unknown", expired: false };
+  const days = daysUntil(expiresOn);
+  if (days < 0) return { label: "Expired", expired: true };
+  if (days === 0) return { label: "Expires today", expired: false };
+  return { label: `Expires in ${days} day${days === 1 ? "" : "s"}`, expired: false };
+}
+
+export function recordingExpiryLabel(session: ClassSession | undefined): { label: string; expired: boolean } {
+  return expiryLabelFor(session?.recordingExpiresOn);
+}
+
+/**
+ * API mode: recording-type Resources have no dedicated expiry field, but they do
+ * carry a real upload date (uploadedOn, from the API's createdAtUtc) — enforce the
+ * same "15 days after class" policy the Recordings tab already advertises, rather
+ * than showing "Expiry unknown" and letting every recording stay watchable forever.
+ */
+export function recordingExpiryFromUpload(resource: Resource): { label: string; expired: boolean } {
+  if (!resource.uploadedOn) return { label: "Expiry unknown", expired: false };
+  const expiresOn = format(addDays(new Date(`${resource.uploadedOn}T00:00:00`), 15), "yyyy-MM-dd");
+  return expiryLabelFor(expiresOn);
+}
