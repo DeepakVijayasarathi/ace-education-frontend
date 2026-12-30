@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { ArrowLeft, Check, Loader2 } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Loader2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { InlineAlert } from "@/components/InlineAlert";
 import { PageHeader } from "@/components/PageHeader";
@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiEnabled, userMessage } from "@/lib/api";
@@ -40,6 +41,11 @@ const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
  */
 const DEFAULT_RATE = { MARKETING: "0.78", UTILITY: "0.12", AUTHENTICATION: "0.12", SERVICE: "0" } as const;
 
+/** Matches the server's MaxSplitBatches: how many batches of maxBatchRecipients an audience may be split into. */
+const MAX_SPLIT_BATCHES = 20;
+/** Matches the server's MinutesBetweenSplitBatches. */
+const MINUTES_BETWEEN_SPLIT_BATCHES = 30;
+
 /** The compose page for a single send or an automation. */
 export function WhatsAppCampaignForm({ askDetails = false, canReceive, onClose, onCreated, onNewTemplate }: {
   askDetails?: boolean;
@@ -55,7 +61,7 @@ export function WhatsAppCampaignForm({ askDetails = false, canReceive, onClose, 
   const [audience, setAudience] = useState<CampaignAudience>("ActiveParents");
   const [batchId, setBatchId] = useState("");
   const [leadStatus, setLeadStatus] = useState<LeadStatus | "open">("open");
-  const [leadGroup, setLeadGroup] = useState("all");
+  const [leadGroups, setLeadGroups] = useState<string[]>([]);
   const [templateKey, setTemplateKey] = useState("");
   const [variables, setVariables] = useState<Record<string, string>>({});
   const [offset, setOffset] = useState("0");
@@ -87,9 +93,9 @@ export function WhatsAppCampaignForm({ askDetails = false, canReceive, onClose, 
       audience,
       batchId: audience === "Batch" ? batchId : undefined,
       leadStatus: audience === "Leads" && leadStatus !== "open" ? leadStatus : undefined,
-      leadGroup: audience === "Leads" && leadGroup !== "all" ? leadGroup : undefined,
+      leadGroup: audience === "Leads" && leadGroups.length > 0 ? leadGroups.join("; ") : undefined,
     };
-  }, [once, audience, batchId, leadStatus, leadGroup]);
+  }, [once, audience, batchId, leadStatus, leadGroups]);
   const { count, error: countError, retry } = useAudienceCount(choice);
 
   useEffect(() => {
@@ -104,7 +110,7 @@ export function WhatsAppCampaignForm({ askDetails = false, canReceive, onClose, 
     : once && countError ? "The people could not be counted."
     : once && !count ? "Counting people…"
     : once && count?.willReceive === 0 ? "Nobody in this group can get the message."
-    : once && count && count.willReceive > count.maxBatchRecipients ? `This would reach ${count.willReceive} people, more than the limit of ${count.maxBatchRecipients} in one campaign. Choose a smaller group.`
+    : once && count && count.willReceive > count.maxBatchRecipients * MAX_SPLIT_BATCHES ? `This would reach ${count.willReceive} people, too many even split into batches of ${count.maxBatchRecipients}. Choose a smaller group.`
     : !template ? "Choose a message template."
     : asksDetails && template.quickReplies.length < 2 ? "To ask for details, choose a template with two buttons: the first Yes, the second No."
     : template.variables.some((key) => !variables[key]?.trim()) ? "Fill in every blank in the message."
@@ -150,6 +156,10 @@ export function WhatsAppCampaignForm({ askDetails = false, canReceive, onClose, 
     onCreated(trigger);
   }
 
+  const splitBatches = count ? Math.ceil(count.willReceive / count.maxBatchRecipients) : 1;
+  const splitNote = splitBatches > 1
+    ? ` Split into ${splitBatches} batches of up to ${count?.maxBatchRecipients}, ${MINUTES_BETWEEN_SPLIT_BATCHES} minutes apart, so nobody gets it twice.`
+    : "";
   const action = !once ? "Switch on" : later ? "Schedule" : "Send now";
   return (
     <div>
@@ -252,13 +262,61 @@ export function WhatsAppCampaignForm({ askDetails = false, canReceive, onClose, 
                 {audience === "Leads" && (
                   <div className="grid gap-1.5">
                     <Label htmlFor="wc-group">Lead group</Label>
-                    <Select value={leadGroup} onValueChange={setLeadGroup}>
-                      <SelectTrigger id="wc-group"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All groups</SelectItem>
-                        {groups.map((g) => <SelectItem key={g.name} value={g.name}>{g.name} ({g.leads})</SelectItem>)}
-                      </SelectContent>
-                    </Select>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          id="wc-group"
+                          type="button"
+                          variant="outline"
+                          className="justify-between font-normal"
+                        >
+                          <span className="truncate">
+                            {leadGroups.length === 0
+                              ? "All groups"
+                              : leadGroups.length === 1
+                              ? leadGroups[0]
+                              : `${leadGroups.length} groups selected`}
+                          </span>
+                          <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-72 p-1" align="start">
+                        <button
+                          type="button"
+                          className={cn(
+                            "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent",
+                            leadGroups.length === 0 && "font-medium"
+                          )}
+                          onClick={() => setLeadGroups([])}
+                        >
+                          <Check className={cn("h-4 w-4", leadGroups.length !== 0 && "opacity-0")} />
+                          All groups
+                        </button>
+                        <div className="max-h-64 overflow-y-auto">
+                          {groups.map((g) => {
+                            const checked = leadGroups.includes(g.name);
+                            return (
+                              <label
+                                key={g.name}
+                                className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent"
+                              >
+                                <Checkbox
+                                  checked={checked}
+                                  onCheckedChange={(value) =>
+                                    setLeadGroups((prev) =>
+                                      value ? [...prev, g.name] : prev.filter((name) => name !== g.name)
+                                    )
+                                  }
+                                />
+                                <span className="flex-1 truncate">
+                                  {g.name} <span className="text-muted-foreground">({g.leads})</span>
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
                   </div>
                 )}
                 {audience === "Leads" && (
@@ -395,8 +453,8 @@ export function WhatsAppCampaignForm({ askDetails = false, canReceive, onClose, 
         description={
           once
             ? later
-              ? `It goes to about ${people(count?.willReceive ?? 0)} on ${sendAt ? new Date(sendAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : ""}. The list is read again at that time. You can cancel before then.`
-              : "Messages that have gone out cannot be taken back. Meta charges for each one delivered."
+              ? `It goes to about ${people(count?.willReceive ?? 0)} on ${sendAt ? new Date(sendAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : ""}${splitNote}. The list is read again at that time. You can cancel before then.`
+              : `Messages that have gone out cannot be taken back. Meta charges for each one delivered.${splitNote}`
             : "It keeps sending by itself until you pause it. Meta charges for each message delivered."
         }
         confirmLabel={action}
@@ -436,13 +494,17 @@ function CountLine({ count }: { count: AudienceCount | null }) {
     count.optedOut && `${count.optedOut} replied STOP`,
     count.sameNumber && `${count.sameNumber} sharing a number`,
   ].filter(Boolean);
-  const over = count.willReceive > count.maxBatchRecipients;
+  const batches = Math.ceil(count.willReceive / count.maxBatchRecipients);
+  const over = batches > 1;
+  const tooMany = batches > MAX_SPLIT_BATCHES;
   return (
     <p className="text-sm" aria-live="polite">
-      <strong className={over ? "text-destructive" : undefined}>{people(count.willReceive)}</strong> will get this message.
+      <strong className={tooMany ? "text-destructive" : undefined}>{people(count.willReceive)}</strong> will get this message.
       {left.length > 0 && <span className="text-muted-foreground"> Left out: {left.join(", ")}.</span>}
-      {over
-        ? <span className="font-medium text-destructive"> That is over the limit of {people(count.maxBatchRecipients)} per campaign.</span>
+      {tooMany
+        ? <span className="font-medium text-destructive"> That is too many even split into batches of {count.maxBatchRecipients}; choose a smaller group.</span>
+        : over
+        ? <span className="text-muted-foreground"> Over the limit of {count.maxBatchRecipients} per campaign, so it will send as {batches} batches, {MINUTES_BETWEEN_SPLIT_BATCHES} minutes apart.</span>
         : <span className="text-muted-foreground"> Limit per campaign: {count.maxBatchRecipients}.</span>}
     </p>
   );

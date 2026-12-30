@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { apiFetch } from "@/lib/api";
 import WhatsAppCampaigns from "./WhatsAppCampaigns";
@@ -157,12 +158,28 @@ describe("WhatsAppCampaigns", () => {
   });
 
   it("sends to one lead group", async () => {
+    const user = userEvent.setup();
     show();
     await screen.findByText("New Year holiday notice");
     fireEvent.click(screen.getByRole("button", { name: "New message" }));
     await pick("Send to", "Leads");
-    await pick("Lead group", "Grammar (42)");
+    await user.click(screen.getByLabelText("Lead group"));
+    await user.click(await screen.findByText(/^Grammar/));
     await waitFor(() => expect(fetchApi).toHaveBeenCalledWith("/api/whatsapp/campaigns/audience?audience=Leads&leadGroup=Grammar"));
+  });
+
+  it("sends to several lead groups at once", async () => {
+    const user = userEvent.setup();
+    show();
+    await screen.findByText("New Year holiday notice");
+    fireEvent.click(screen.getByRole("button", { name: "New message" }));
+    await pick("Send to", "Leads");
+    await user.click(screen.getByLabelText("Lead group"));
+    await user.click(await screen.findByText(/^Grammar/));
+    await user.click(screen.getByText(/^Junior Readers/));
+    await waitFor(() =>
+      expect(fetchApi).toHaveBeenCalledWith("/api/whatsapp/campaigns/audience?audience=Leads&leadGroup=Grammar%3B+Junior+Readers")
+    );
   });
 
   it("pauses an automation", async () => {
