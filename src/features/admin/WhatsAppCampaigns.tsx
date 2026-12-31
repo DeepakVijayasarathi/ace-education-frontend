@@ -34,7 +34,7 @@ import {
 import { WhatsAppCampaignForm } from "./WhatsAppCampaignForm";
 import { WhatsAppChat } from "./WhatsAppChat";
 import { WhatsAppTemplateForm, WhatsAppTemplateList } from "./WhatsAppTemplates";
-import { DEMO_COMPLIANCE_LOG, DEMO_MESSAGES, DEMO_OVERVIEW, INTEREST_CHAT, STARTERS, TRIGGERS, audienceLabel, previewText } from "./whatsappCampaignShared";
+import { DEMO_COMPLIANCE_LOG, DEMO_MESSAGES, DEMO_OVERVIEW, INTEREST_CHAT, STARTERS, TRIGGERS, audienceLabel, previewText, waitingText } from "./whatsappCampaignShared";
 
 const STATUS: Record<CampaignStatus, { label: string; variant: BadgeProps["variant"] }> = {
   Scheduled: { label: "Scheduled", variant: "default" },
@@ -311,7 +311,7 @@ function CampaignCard({ campaign: c, busy, canSend, onOpen, onCancel, onDelete, 
           </dl>
           <CardAnswers campaignId={c.id} sent={c.sent} />
           {c.waiting > 0 && <p className="text-sm text-muted-foreground">{c.waiting} waiting to go out.</p>}
-          {c.lastError && <InlineAlert variant="error">Waiting. WhatsApp said: {c.lastError} It tries again every 5 minutes.</InlineAlert>}
+          {c.lastError && <InlineAlert variant="error">{waitingText(c.lastError)}</InlineAlert>}
 
           <div className="mt-auto flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={onOpen}><Users className="h-4 w-4" />See people</Button>

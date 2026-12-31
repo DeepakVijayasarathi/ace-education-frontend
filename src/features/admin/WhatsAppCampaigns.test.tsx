@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { apiFetch } from "@/lib/api";
 import WhatsAppCampaigns from "./WhatsAppCampaigns";
-import { DEMO_GROUPS, DEMO_OVERVIEW, DEMO_TEMPLATES, STARTERS, previewText, templateName, templateProblem, unknownTokens } from "./whatsappCampaignShared";
+import { DEMO_GROUPS, DEMO_OVERVIEW, DEMO_TEMPLATES, STARTERS, previewText, templateName, templateProblem, unknownTokens, waitingText } from "./whatsappCampaignShared";
 
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
@@ -201,5 +201,22 @@ describe("WhatsAppCampaigns", () => {
   it("keeps unfilled blanks visible in the preview", () => {
     expect(previewText("Hi {{1}}, {{2}}", { "1": "{parent_name} ji" })).toBe("Hi Meera ji, {{2}}");
     expect(unknownTokens("{parent_name} {amount}", "Once", "Leads")).toEqual(["amount"]);
+  });
+});
+
+describe("waitingText", () => {
+  it("explains a hold caused by WhatsApp's marketing limit, without the wrong 5 minutes", () => {
+    const text = waitingText(
+      "On hold: 32 of the last 100 messages failed. Most common reason: This message was not delivered to maintain healthy ecosystem engagement. A few will be tried again in an hour."
+    );
+    expect(text).toContain("WhatsApp blocked 32 of the last 100 messages.");
+    expect(text).toContain("About an hour after it stopped");
+    expect(text).not.toMatch(/ecosystem|5 minutes/);
+  });
+
+  it("keeps the reason for other holds, and the right wait for other problems", () => {
+    expect(waitingText("On hold: 25 of the last 50 messages failed. Most common reason: Payment issue. A few will be tried again in an hour.")).toContain("Payment issue. About an hour");
+    expect(waitingText("WhatsApp's daily limit of 250 people is reached. The rest go out by themselves as it frees up.")).not.toContain("5 minutes");
+    expect(waitingText("Payment issue.")).toBe("Waiting. WhatsApp said: Payment issue. It tries again every 5 minutes.");
   });
 });

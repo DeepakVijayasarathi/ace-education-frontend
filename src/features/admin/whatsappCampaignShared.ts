@@ -255,3 +255,18 @@ export const DEMO_COMPLIANCE_LOG: ComplianceLogEntry[] = [
   { id: "c2", campaignId: "d6", campaignName: "Are you interested?", trigger: "Once", audience: "Leads: Junior Readers", audienceSize: 128, templateName: "are_you_interested", templateCategory: "MARKETING", consentConfirmed: true, createdByName: "Admin", createdAtUtc: "2026-12-27T05:30:00Z" },
   { id: "c3", campaignId: "d3", campaignName: "Fee reminder", trigger: "FeeDue", audience: "Automation: FeeDue", audienceSize: 0, templateName: "fee_reminder", templateCategory: "UTILITY", consentConfirmed: true, createdByName: "Admin", createdAtUtc: "2026-12-20T09:00:00Z" },
 ];
+
+/** Why a campaign is waiting and when it goes on. The server (WhatsAppCampaignService) waits an hour after too many failures. */
+export function waitingText(lastError: string): string {
+  const hold = /^On hold: (\d+) of the last (\d+) messages failed\. Most common reason: (.*?) A few will be tried again in an hour\.$/s.exec(lastError);
+  if (hold) {
+    const [, failed, total, reason] = hold;
+    const why = /healthy ecosystem/i.test(reason)
+      ? `WhatsApp blocked ${failed} of the last ${total} messages. It limits how many marketing messages each person gets, from all businesses together.`
+      : `${failed} of the last ${total} messages failed. Most common reason: ${reason}`;
+    return `On hold. ${why} About an hour after it stopped, a small test goes to the next people waiting. Failed messages are not sent again.`;
+  }
+  // The daily limit note already says when the rest go out.
+  if (lastError.startsWith("WhatsApp's daily limit")) return `Waiting. ${lastError}`;
+  return `Waiting. WhatsApp said: ${lastError} It tries again every 5 minutes.`;
+}
