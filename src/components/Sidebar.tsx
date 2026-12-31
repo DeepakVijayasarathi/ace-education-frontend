@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { ArrowUpDown, ChevronsLeft, ChevronsRight, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
@@ -19,7 +19,23 @@ interface SidebarProps {
   onCustomise?: () => void;
 }
 
-export function Sidebar({ sections, roleLabel, roleHex, mobileOpen, onClose, collapsed, onToggleCollapse, onCustomise }: SidebarProps) {
+/** True where the sidebar is always on screen (Tailwind's lg) rather than a drawer. */
+function useDesktop() {
+  const [desktop, setDesktop] = useState(() => window.matchMedia?.("(min-width: 1024px)").matches ?? true);
+  useEffect(() => {
+    const query = window.matchMedia?.("(min-width: 1024px)");
+    if (!query) return;
+    const update = () => setDesktop(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return desktop;
+}
+
+export function Sidebar({ sections, roleLabel, roleHex, mobileOpen, onClose, collapsed: collapsedOnDesktop, onToggleCollapse, onCustomise }: SidebarProps) {
+  // The drawer has room for the names and no button to bring them back, so it is never icons only.
+  const collapsed = useDesktop() && collapsedOnDesktop;
   const { t, tl } = useI18n();
   const tones = tonesByPath(sections);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -30,9 +46,11 @@ export function Sidebar({ sections, roleLabel, roleHex, mobileOpen, onClose, col
   // deep link straight to an item far down the list (e.g. Activity Bank) left the active
   // row's highlight half clipped by the container's own bottom edge instead of scrolled
   // into view, overlapping the "Customise menu"/"Collapse" footer below it.
+  // Again when the items change: the saved menu arrives after the first render and moves every row.
+  const paths = sections.flatMap((s) => s.items.map((i) => i.to)).join();
   useEffect(() => {
-    navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
-  }, [pathname]);
+    navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest" });
+  }, [pathname, paths, collapsed]);
   // onClose is an inline arrow from AppShell (new identity every render), so it's read
   // through a ref — keeping it in the effect's deps would re-run the effect on every
   // render and keep yanking focus back to the close button while the drawer is open.
@@ -88,7 +106,7 @@ export function Sidebar({ sections, roleLabel, roleHex, mobileOpen, onClose, col
           </div>
         )}
 
-        <nav ref={navRef} className="mt-3 flex-1 overflow-y-auto px-3 pb-6">
+        <nav ref={navRef} className="mt-3 min-h-0 flex-1 overflow-y-auto px-3 pb-6">
           {sections.map((section, idx) => (
               <div key={idx} className="mb-4">
                 {section.title && !collapsed && (
@@ -155,6 +173,8 @@ export function Sidebar({ sections, roleLabel, roleHex, mobileOpen, onClose, col
             ))}
         </nav>
 
+        {/* The line shows that rows cut off here scroll on underneath. */}
+        <div className="mb-1 shrink-0 border-t border-sidebar-border" />
         {onCustomise && (
           <button
             onClick={() => {
