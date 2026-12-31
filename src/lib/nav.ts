@@ -162,6 +162,7 @@ export const ADMIN_NAV: NavSection[] = [
       { label: "Follow-ups", to: "/admin/marketing/follow-ups", icon: CalendarDays },
       { label: "Pipeline", to: "/admin/marketing/pipeline", icon: KanbanSquare },
       { label: "All Enquiries", to: "/admin/marketing/enquiries", icon: UserSearch },
+      { label: "Lead Groups", to: "/admin/marketing/groups", icon: Users },
       { label: "Lead Sources", to: "/admin/marketing/integrations", icon: Plug },
       { label: "Scoring Rules", to: "/admin/marketing/rules", icon: Gauge },
       { label: "Referrals", to: "/admin/marketing/referrals", icon: Users },

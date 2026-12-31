@@ -104,6 +104,10 @@ export const addWhatsAppLead = (lead: ManualLead) =>
 export const updateLead = (id: string, change: { status: LeadStatus; followUpOn: string | null; notes: string | null; groups?: string[]; updatedAtUtc?: string }) =>
   apiFetch<Lead>(`/api/leads/${id}`, { method: "PUT", body: JSON.stringify(change) });
 
+/** Puts many leads in one group, or takes them out. `full` counts leads with no room for another group. */
+export const assignLeadGroup = (leadIds: string[], group: string, remove = false) =>
+  apiFetch<{ changed: number; full: number }>("/api/leads/groups", { method: "POST", body: JSON.stringify({ leadIds, group, remove }) });
+
 /** Writes to the parent from the academy's WhatsApp number; returns the lead with the message in its chat. */
 export const sendLeadWhatsApp = (id: string, text: string) =>
   apiFetch<Lead>(`/api/leads/${id}/whatsapp-message`, { method: "POST", body: JSON.stringify({ text }) });
@@ -121,6 +125,9 @@ export const bookLeadDemo = (id: string, demo: BookLeadDemo) =>
   apiFetch<Lead>(`/api/leads/${id}/demo`, { method: "POST", body: JSON.stringify(demo) });
 
 export const deleteLead = (id: string) => apiFetch<void>(`/api/leads/${id}`, { method: "DELETE" });
+
+/** Returns how many were deleted. */
+export const deleteLeads = (leadIds: string[]) => apiFetch<number>("/api/leads/delete", { method: "POST", body: JSON.stringify({ leadIds }) });
 
 export const getLeadIntegrations = () => apiFetch<LeadIntegrations>("/api/leads/integrations");
 
