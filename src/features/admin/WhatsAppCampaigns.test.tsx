@@ -202,6 +202,20 @@ describe("WhatsAppCampaigns", () => {
     await waitFor(() => expect(fetchApi).toHaveBeenCalledWith("/api/whatsapp/campaigns/h1/status", { method: "PUT", body: JSON.stringify({ status: "Sending" }) }));
   });
 
+  it("retries blocked people only after a confirmation that shows the message", async () => {
+    const done = { ...DEMO_OVERVIEW.campaigns[0], trigger: "Once" as const, status: "Completed" as const, retryFromUtc: "2027-01-01T05:00:00Z" };
+    overview = { ...DEMO_OVERVIEW, campaigns: [{ ...done, id: "r1", retryable: 7 }, { ...done, id: "r2", retryable: 3, autoRetry: true }, { ...done, id: "r3" }] };
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Retry failed (7)" }));
+    const dialog = await screen.findByRole("dialog", { name: "Try 7 people again?" });
+    expect(dialog).toHaveTextContent("check that its dates will still be right");
+    expect(fetchApi.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(false);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Try them again" }));
+    await waitFor(() => expect(fetchApi).toHaveBeenCalledWith("/api/whatsapp/campaigns/r1/auto-retry", { method: "PUT", body: JSON.stringify({ on: true }) }));
+    fireEvent.click(screen.getByText("Don't retry"));
+    await waitFor(() => expect(fetchApi).toHaveBeenCalledWith("/api/whatsapp/campaigns/r2/auto-retry", { method: "PUT", body: JSON.stringify({ on: false }) }));
+  });
+
   it("shows an error with a retry", async () => {
     fetchApi.mockRejectedValueOnce(new Error("down"));
     show();

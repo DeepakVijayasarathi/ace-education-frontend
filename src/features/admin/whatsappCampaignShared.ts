@@ -207,7 +207,7 @@ const demoCampaign = (change: Partial<WhatsAppCampaign> & Pick<WhatsAppCampaign,
   return {
     templateBody: template?.body ?? "", variables: { "1": "{parent_name}" }, audience: change.trigger === "Once" ? "ActiveParents" : null,
     batchName: null, leadStatus: null, leadGroup: null, offset: 0, scheduledAtUtc: null, createdAtUtc: "2026-12-28T06:00:00Z", lastError: null,
-    total: 0, waiting: 0, sent: 0, delivered: 0, read: 0, failed: 0, skipped: 0, interested: 0, asksDetails: false, ...change,
+    total: 0, waiting: 0, sent: 0, delivered: 0, read: 0, failed: 0, skipped: 0, interested: 0, asksDetails: false, retryable: 0, retryFromUtc: null, autoRetry: false, ...change,
   };
 };
 

@@ -23,6 +23,7 @@ import {
   getCampaignMessages,
   getCampaigns,
   getComplianceLog,
+  setCampaignAutoRetry,
   setCampaignStatus,
   type CampaignMessage,
   type CampaignMessageStatus,
@@ -65,6 +66,7 @@ export default function WhatsAppCampaigns() {
   const [cancelling, setCancelling] = useState<WhatsAppCampaign | null>(null);
   const [deleting, setDeleting] = useState<WhatsAppCampaign | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState<WhatsAppCampaign | null>(null);
   const { toast } = useToast();
 
   // Keep the numbers moving while something is going out.
@@ -84,6 +86,20 @@ export default function WhatsAppCampaigns() {
     try {
       await setCampaignStatus(campaign.id, status);
       toast({ variant: "success", title: status === "Active" ? "Switched on" : status === "Paused" ? "Paused" : "Trying again now" });
+    } catch (err) {
+      toast({ variant: "error", title: "Couldn't change it", description: userMessage(err) });
+    } finally {
+      setBusy(null);
+      reload();
+    }
+  }
+
+  async function stopRetry(campaign: WhatsAppCampaign) {
+    if (!apiEnabled()) return;
+    setBusy(campaign.id);
+    try {
+      await setCampaignAutoRetry(campaign.id, false);
+      toast({ variant: "success", title: "They will not be tried again" });
     } catch (err) {
       toast({ variant: "error", title: "Couldn't change it", description: userMessage(err) });
     } finally {
@@ -136,7 +152,7 @@ export default function WhatsAppCampaigns() {
     ) : (
       <ul className="grid gap-4 xl:grid-cols-2">
         {items.map((c) => (
-          <CampaignCard key={c.id} campaign={c} busy={busy === c.id} canSend={data.canSend} onOpen={() => setOpen(c)} onCancel={() => setCancelling(c)} onDelete={() => setDeleting(c)} onChange={(s) => void change(c, s)} />
+          <CampaignCard key={c.id} campaign={c} busy={busy === c.id} canSend={data.canSend} onOpen={() => setOpen(c)} onCancel={() => setCancelling(c)} onDelete={() => setDeleting(c)} onRetry={(on) => (on ? setRetrying(c) : void stopRetry(c))} onChange={(s) => void change(c, s)} />
         ))}
       </ul>
     );
@@ -216,6 +232,23 @@ export default function WhatsAppCampaigns() {
         }}
       />
       <ConfirmDialog
+        open={!!retrying}
+        onOpenChange={(next) => !next && setRetrying(null)}
+        title={`Try ${retrying?.retryable ?? 0} people again?`}
+        description={`WhatsApp blocks another offer to them for 24 hours, so each gets it 24 hours after the first try, all by ${retrying?.retryFromUtc ? formatDate(retrying.retryFromUtc, "datetime") : "tomorrow"}. The message stays the same: check that its dates will still be right. "${retrying ? previewText(retrying.templateBody, retrying.variables) : ""}"`}
+        cancelLabel="Not now"
+        confirmLabel="Try them again"
+        onConfirm={async () => {
+          if (!retrying || !apiEnabled()) return;
+          try {
+            await setCampaignAutoRetry(retrying.id, true);
+            toast({ variant: "success", title: "They will be tried again after 24 hours" });
+          } finally {
+            reload();
+          }
+        }}
+      />
+      <ConfirmDialog
         open={!!deleting}
         onOpenChange={(next) => !next && setDeleting(null)}
         title="Delete this campaign?"
@@ -271,13 +304,14 @@ function InterestExample({ disabled, onStart }: { disabled: boolean; onStart: ()
   );
 }
 
-function CampaignCard({ campaign: c, busy, canSend, onOpen, onCancel, onDelete, onChange }: {
+function CampaignCard({ campaign: c, busy, canSend, onOpen, onCancel, onDelete, onRetry, onChange }: {
   campaign: WhatsAppCampaign;
   busy: boolean;
   canSend: boolean;
   onOpen: () => void;
   onCancel: () => void;
   onDelete: () => void;
+  onRetry: (on: boolean) => void;
   onChange: (status: "Active" | "Paused" | "Sending") => void;
 }) {
   const { icon: Icon, tone, title } = TRIGGERS[c.trigger];
@@ -313,10 +347,21 @@ function CampaignCard({ campaign: c, busy, canSend, onOpen, onCancel, onDelete, 
           {c.waiting > 0 && <p className="text-sm text-muted-foreground">{c.waiting} waiting to go out.</p>}
           {c.lastError && <InlineAlert variant="error">{waitingText(c.lastError)}</InlineAlert>}
 
+          {c.autoRetry && c.retryable > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {c.retryable} blocked by WhatsApp&apos;s limit per person will be tried once more{c.retryFromUtc && `, all by ${formatDate(c.retryFromUtc, "datetime")}`}.
+            </p>
+          )}
+
           <div className="mt-auto flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={onOpen}><Users className="h-4 w-4" />See people</Button>
             {(c.status === "Scheduled" || c.status === "Sending") && (
               <Button variant="outline" size="sm" onClick={onCancel}><XCircle className="h-4 w-4" />Cancel</Button>
+            )}
+            {c.retryable > 0 && (
+              <Button variant={c.autoRetry ? "outline" : "default"} size="sm" disabled={busy || !canSend} onClick={() => onRetry(!c.autoRetry)}>
+                <RotateCw className="h-4 w-4" />{c.autoRetry ? "Don't retry" : `Retry failed (${c.retryable})`}
+              </Button>
             )}
             {c.lastError && (c.status === "Sending" || c.status === "Active") && (
               <Button size="sm" disabled={busy || !canSend} onClick={() => onChange("Sending")}><RotateCw className="h-4 w-4" />Try again now</Button>

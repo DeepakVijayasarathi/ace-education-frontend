@@ -32,6 +32,10 @@ export interface WhatsAppCampaign {
   failed: number;
   skipped: number;
   interested: number;
+  /** People blocked by Meta's per-person limit who can still get their one retry, and when. */
+  retryable: number;
+  retryFromUtc: string | null;
+  autoRetry: boolean;
 }
 
 export interface CampaignOverview {
@@ -166,6 +170,10 @@ export function countAudience({ audience, batchId, leadStatus, leadGroup }: Audi
 
 export const createCampaign = (request: CreateCampaign) =>
   apiFetch<string>(BASE, { method: "POST", body: JSON.stringify(request) });
+
+/** Whether people blocked by Meta's per-person limit get one more try, 24 hours after the first. */
+export const setCampaignAutoRetry = (id: string, on: boolean) =>
+  apiFetch<void>(`${BASE}/${id}/auto-retry`, { method: "PUT", body: JSON.stringify({ on }) });
 
 /** Sending makes a waiting campaign try again now. */
 export const setCampaignStatus = (id: string, status: "Active" | "Paused" | "Cancelled" | "Sending") =>
