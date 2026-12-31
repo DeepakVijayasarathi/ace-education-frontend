@@ -584,3 +584,9 @@
 .mk .wa-chat form button { display:grid; place-items:center; flex:none; width:42px; height:42px; border:0; border-radius:50%; background:#008069; color:#fff; cursor:pointer; }
 .mk .wa-chat form button:disabled { opacity:.5; cursor:default; }
 .mk .wa-error { margin:0; padding:8px 14px; background:var(--wa-tag); color:hsl(var(--destructive)); font-size:13px; }
+.mk .pick-bar { margin-bottom:12px }
+.mk .pick-bar .hint { margin:0 }
+.mk .tbl td:has(.pick) { position:relative; min-width:180px; padding-left:40px }
+.mk .tbl .pick { position:absolute; left:0; top:0; padding:13px 11px; cursor:pointer }
+.mk .tbl .pick input { display:block; width:18px; height:18px; margin:0; accent-color:var(--o2); cursor:pointer }
+@media (max-width:600px) { .mk .tbl .pick { padding:6px 11px 11px 0 } .mk .tbl td:has(.pick) { padding-left:30px } }

@@ -6,6 +6,7 @@ import { syncLeadsToSheet, updateLead, type Lead, type LeadIntegrations } from "
 import { formatDate } from "@/lib/utils";
 import { Brand } from "./brand";
 import { AddWhatsAppLead } from "./parts";
+import { AssignGroup } from "./groups";
 import { Bars, Card, Empty, Pill, Stat } from "./ui";
 import {
   NEXT_STEP, STATUSES, STATUS_LABEL, STATUS_TONE, TIER_TONE, ago, canBookDemo, day, demoLine, demoSearchText, demosToday, followUpMessage, groupsIn, indiaDateTime, initials, isOpen, isOverdue, newerLead, percent,
@@ -399,7 +400,9 @@ export function Enquiries({ leads, open, reload }: ViewProps) {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("all");
   const [tier, setTier] = useState("all");
-  const [group, setGroup] = useState("");
+  // The Lead Groups screen links here with ?group=
+  const [group, setGroup] = useState(() => new URLSearchParams(window.location.search).get("group") ?? "");
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const groups = groupsIn(leads);
   const [shown, setShown] = useState(50);
   const [syncing, setSyncing] = useState(false);
@@ -407,6 +410,14 @@ export function Enquiries({ leads, open, reload }: ViewProps) {
   const rows = leads.filter((l) =>
     (status === "all" || l.status === status) && (tier === "all" || l.tier === tier) && (!group || l.groups.includes(group)) &&
     (!needle || [l.name, l.phone, l.email, l.message, l.city, ...demoSearchText(l)].some((v) => v?.toLowerCase().includes(needle))));
+
+  // Only leads the filters still show, so nobody is changed out of sight.
+  const selected = rows.filter((l) => ticked.has(l.id));
+  const tick = (id: string) => {
+    const next = new Set(ticked);
+    if (!next.delete(id)) next.add(id);
+    setTicked(next);
+  };
 
   function exportCsv() {
     const csv = toCsv([
@@ -472,17 +483,30 @@ export function Enquiries({ leads, open, reload }: ViewProps) {
           )}
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search parent, child, phone, email, message, demo day…" aria-label="Search enquiries" />
         </div>
+        {rows.length > 0 && (
+          <div className="row pick-bar">
+            <button type="button" className="btn small ghost" onClick={() => setTicked(new Set(rows.map((l) => l.id)))}>Select all {rows.length}</button>
+            {selected.length > 0 ? (
+              <>
+                <b>{selected.length} selected</b>
+                <button type="button" className="btn small ghost" onClick={() => setTicked(new Set())}>Clear</button>
+              </>
+            ) : <span className="hint">Tick leads to put them in a group or delete them.</span>}
+          </div>
+        )}
+        {selected.length > 0 && <AssignGroup selected={selected} groups={groups} onDone={() => { setTicked(new Set()); reload(); }} />}
         {!leads.length ? <Empty title="No enquiries yet" description="They appear here when someone submits the form on your website." />
           : !rows.length ? <Empty icon={SearchX} title="No enquiries match these filters" /> : (
           <div className="tbl-wrap">
             <table className="tbl">
-              <thead><tr><th>Parent</th><th>Contact</th><th>City</th><th>Source</th><th>Score</th><th>Status</th><th>Follow-up</th><th>Received</th></tr></thead>
+              <thead><tr><th>Parent</th><th>Contact</th><th>City</th><th>Groups</th><th>Source</th><th>Score</th><th>Status</th><th>Follow-up</th><th>Received</th></tr></thead>
               <tbody>
                 {rows.slice(0, shown).map((l) => (
-                  <tr key={l.id} tabIndex={0} className={l.status === "New" ? "unread" : ""} onClick={() => open(l.id)} onKeyDown={(e) => e.key === "Enter" && open(l.id)}>
-                    <td><b>{l.name}</b>{l.childName && <small>Child: {l.childName}</small>}{l.message && <small>{l.message.slice(0, 60)}{l.message.length > 60 ? "…" : ""}</small>}</td>
+                  <tr key={l.id} tabIndex={0} className={l.status === "New" ? "unread" : ""} onClick={() => open(l.id)} onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && open(l.id)}>
+                    <td><label className="pick" onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={ticked.has(l.id)} onChange={() => tick(l.id)} aria-label={`Select ${l.name}`} /></label><b>{l.name}</b>{l.childName && <small>Child: {l.childName}</small>}{l.message && <small>{l.message.slice(0, 60)}{l.message.length > 60 ? "…" : ""}</small>}</td>
                     <td data-label="Contact">{l.phone ?? "—"}<small>{l.email}</small></td>
                     <td data-label="City">{l.city ?? l.country ?? "—"}</td>
+                    <td data-label="Groups">{l.groups.length ? <small>{l.groups.join(", ")}</small> : "—"}</td>
                     <td data-label="Source"><span className="brand-src"><Brand name={l.source} />{sourceLabel(l.source)}</span>{(l.page ?? l.landingPage) && <small>{l.page ?? l.landingPage}</small>}</td>
                     <td data-label="Score"><Pill tone={TIER_TONE[l.tier]}>{l.tier} {l.score}</Pill></td>
                     <td data-label="Status"><Pill tone={STATUS_TONE[l.status]}>{STATUS_LABEL[l.status]}</Pill><DemoNote lead={l} /></td>

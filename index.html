@@ -24,6 +24,12 @@
           /* localStorage/matchMedia unavailable — falls back to the light default */
         }
       })();
+      // Saved text size, also before first paint. Keep in sync with src/lib/textSize.ts.
+      try {
+        document.documentElement.dataset.textSize = localStorage.getItem("trn.textSize") || "normal";
+      } catch (e) {
+        /* localStorage unavailable: normal size */
+      }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

@@ -16,6 +16,11 @@ export default {
         sans: ["var(--app-font, Poppins)", "system-ui", "sans-serif"],
         display: ["var(--app-font, Poppins)", "system-ui", "sans-serif"],
       },
+      // Same as Tailwind's own sizes, but never too small to read on a 12-inch screen.
+      fontSize: {
+        xs: ["max(0.75rem, 11px)", { lineHeight: "1rem" }],
+        sm: ["max(0.875rem, 12px)", { lineHeight: "1.25rem" }],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

@@ -69,6 +69,7 @@ export function WhatsAppCampaignForm({ askDetails = false, canReceive, onClose, 
   const [sendAt, setSendAt] = useState("");
   const [wantsDetails, setWantsDetails] = useState(askDetails && canReceive);
   const [consent, setConsent] = useState(false);
+  const [autoRetry, setAutoRetry] = useState(true);
   const [confirming, setConfirming] = useState(false);
   const [rate, setRate] = useState<string>(DEFAULT_RATE.MARKETING);
 
@@ -144,6 +145,7 @@ export function WhatsAppCampaignForm({ askDetails = false, canReceive, onClose, 
         ...(once && choice ? choice : {}),
         offset: once ? 0 : offsetNumber,
         asksDetails,
+        autoRetry: once && autoRetry,
         scheduledAtUtc: once && later ? new Date(sendAt).toISOString() : undefined,
         consentConfirmed: consent,
       });
@@ -430,6 +432,17 @@ export function WhatsAppCampaignForm({ askDetails = false, canReceive, onClose, 
                   <p className="text-xs text-muted-foreground">
                     A starting point, not Meta's real rate: check WhatsApp Manager's billing page for today's rate and type it in above.
                   </p>
+                </div>
+              )}
+              {once && (
+                <div className="flex items-start gap-2.5">
+                  <Checkbox id="wc-retry" className="mt-0.5" checked={autoRetry} aria-describedby="wc-retry-hint" onCheckedChange={(v) => setAutoRetry(v === true)} />
+                  <div>
+                    <Label htmlFor="wc-retry" className="font-normal leading-snug">Try once more after 24 hours for people WhatsApp blocks</Label>
+                    <p id="wc-retry-hint" className="mt-1 text-xs text-muted-foreground">
+                      WhatsApp limits how many offers one person gets from all businesses. Switch this off if the message will be out of date by then.
+                    </p>
+                  </div>
                 </div>
               )}
               <div className="flex items-start gap-2.5">

@@ -14,6 +14,7 @@ import { ReferralAdmin } from "./referrals";
 import { RenewalAdmin } from "./renewals";
 import { InternationalAdmin } from "./international";
 import { Dashboard, Enquiries, FollowUps, Pipeline, Queue, type ViewProps } from "./views";
+import { LeadGroups } from "./groups";
 import { Ads, Integrations, Rules } from "./insights";
 import { DEMO_LEADS, groupsIn } from "./shared";
 import "./marketing.css";
@@ -24,6 +25,7 @@ const VIEWS: Record<string, [string, string, (props: ViewProps) => JSX.Element]>
   "follow-ups": ["Follow-ups", "Who to message again, and when.", FollowUps],
   pipeline: ["Pipeline", "Every enquiry by stage.", Pipeline],
   enquiries: ["All Enquiries", "Website, Meta ad and WhatsApp leads.", Enquiries],
+  groups: ["Lead Groups", "Every group and how many leads are in it.", LeadGroups],
   ads: ["Ads Strategy", "What to spend on, what to fix and what to test next.", Ads],
   integrations: ["Lead Sources", "Where leads come from and where they go.", Integrations],
   rules: ["Scoring Rules", "How each lead gets its score.", Rules],

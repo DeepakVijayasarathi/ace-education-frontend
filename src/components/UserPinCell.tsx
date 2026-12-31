@@ -101,12 +101,12 @@ export function UserPinCell({
   }
 
   // One fixed-height (h-8) box for every state, so the row never jumps when a cell changes phase.
-  const box = "inline-flex h-8 items-center overflow-hidden rounded-lg border text-xs font-semibold";
+  const box = "inline-flex h-8 max-w-full items-center overflow-hidden rounded-lg border text-xs font-semibold";
   const seg =
     "inline-flex h-full items-center gap-1.5 px-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-45";
 
   return (
-    <div className={viewAs ? "min-w-[18.5rem]" : "min-w-[13.5rem]"} onClick={stop} onKeyDown={stop}>
+    <div className={viewAs ? "sm:min-w-[18.5rem]" : "sm:min-w-[13.5rem]"} onClick={stop} onKeyDown={stop}>
       {phase.kind === "idle" && (
         // Show PIN is only usable once the server holds a PIN it issued (chosen or older PINs are
         // hashed and can't be read back) -- until then it's disabled with the reason, and Reset PIN
@@ -150,7 +150,7 @@ export function UserPinCell({
       {phase.kind === "confirm" && (
         <div className={cn(box, "gap-1 border-warning/40 bg-warning/10 pl-2.5")}>
           <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning-foreground" />
-          <span className="whitespace-nowrap pr-1 font-medium text-foreground">Old PIN stops working</span>
+          <span className="min-w-0 truncate pr-1 font-medium text-foreground">Old PIN stops working</span>
           <button type="button" onClick={reset} className={cn(seg, "h-full bg-primary text-primary-foreground hover:bg-primary/90")}>
             Reset
           </button>

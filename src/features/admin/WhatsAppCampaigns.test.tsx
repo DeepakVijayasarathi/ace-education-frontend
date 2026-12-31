@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { apiFetch } from "@/lib/api";
 import WhatsAppCampaigns from "./WhatsAppCampaigns";
-import { DEMO_GROUPS, DEMO_OVERVIEW, DEMO_TEMPLATES, STARTERS, previewText, templateName, templateProblem, unknownTokens } from "./whatsappCampaignShared";
+import { DEMO_GROUPS, DEMO_MESSAGES, DEMO_OVERVIEW, DEMO_TEMPLATES, STARTERS, previewText, templateName, templateProblem, unknownTokens, waitingText } from "./whatsappCampaignShared";
 
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
@@ -191,6 +191,31 @@ describe("WhatsAppCampaigns", () => {
     );
   });
 
+  it("says why a campaign is waiting and lets staff try again now", async () => {
+    const [first] = DEMO_OVERVIEW.campaigns;
+    const waiting = { ...first, trigger: "Once" as const, status: "Sending" as const };
+    overview = { ...DEMO_OVERVIEW, campaigns: [{ ...waiting, id: "h1", lastError: "On hold: 40 of the last 100 messages failed." }, { ...waiting, id: "h2", lastError: "Payment issue." }] };
+    show();
+    expect(await screen.findByText("On hold: 40 of the last 100 messages failed.")).toBeInTheDocument();
+    expect(screen.getByText("Waiting. WhatsApp said: Payment issue. It tries again every 5 minutes.")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Try again now" })[0]);
+    await waitFor(() => expect(fetchApi).toHaveBeenCalledWith("/api/whatsapp/campaigns/h1/status", { method: "PUT", body: JSON.stringify({ status: "Sending" }) }));
+  });
+
+  it("retries blocked people only after a confirmation that shows the message", async () => {
+    const done = { ...DEMO_OVERVIEW.campaigns[0], trigger: "Once" as const, status: "Completed" as const, retryFromUtc: "2027-01-01T05:00:00Z" };
+    overview = { ...DEMO_OVERVIEW, campaigns: [{ ...done, id: "r1", retryable: 7 }, { ...done, id: "r2", retryable: 3, autoRetry: true }, { ...done, id: "r3" }] };
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Retry failed (7)" }));
+    const dialog = await screen.findByRole("dialog", { name: "Try 7 people again?" });
+    expect(dialog).toHaveTextContent("check that its dates will still be right");
+    expect(fetchApi.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(false);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Try them again" }));
+    await waitFor(() => expect(fetchApi).toHaveBeenCalledWith("/api/whatsapp/campaigns/r1/auto-retry", { method: "PUT", body: JSON.stringify({ on: true }) }));
+    fireEvent.click(screen.getByText("Don't retry"));
+    await waitFor(() => expect(fetchApi).toHaveBeenCalledWith("/api/whatsapp/campaigns/r2/auto-retry", { method: "PUT", body: JSON.stringify({ on: false }) }));
+  });
+
   it("shows an error with a retry", async () => {
     fetchApi.mockRejectedValueOnce(new Error("down"));
     show();
@@ -201,5 +226,50 @@ describe("WhatsAppCampaigns", () => {
   it("keeps unfilled blanks visible in the preview", () => {
     expect(previewText("Hi {{1}}, {{2}}", { "1": "{parent_name} ji" })).toBe("Hi Meera ji, {{2}}");
     expect(unknownTokens("{parent_name} {amount}", "Once", "Leads")).toEqual(["amount"]);
+  });
+});
+
+describe("people in a campaign", () => {
+  const person = (n: number, change: object) => ({ ...DEMO_MESSAGES[1], id: `p${n}`, name: `Person ${n}`, phone: `9198000${1000 + n}`, status: "Pending", ...change });
+  const limit = "This message was not delivered to maintain healthy ecosystem engagement.";
+  const people = Array.from({ length: 60 }, (_, i) => person(i, i >= 57 ? { status: "Failed", error: limit } : {}));
+
+  it("filters by status, pages the list and starts each filter on page 1", async () => {
+    fetchApi.mockImplementation(async (path: string) => (path.includes("/messages") ? people : path.endsWith("/templates") ? DEMO_TEMPLATES : DEMO_OVERVIEW));
+    show();
+    await screen.findByText("New Year holiday notice");
+    fireEvent.click(screen.getAllByRole("button", { name: "See people" })[0]);
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(await dialog.findByText("Showing 1–25 of 60")).toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("button", { name: "Next page" }));
+    expect(dialog.getByText("Showing 26–50 of 60")).toBeInTheDocument();
+
+    fireEvent.click(dialog.getByRole("button", { name: "Waiting (57)" }));
+    expect(dialog.getByText("Showing 1–25 of 57")).toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("button", { name: "Failed (3)" }));
+    expect(dialog.getByText("Showing 1–3 of 3")).toBeInTheDocument();
+    expect(dialog.getAllByText(/limit for marketing messages/).length).toBeGreaterThan(0);
+    expect(dialog.getByRole("button", { name: "Read (0)" })).toBeDisabled();
+
+    fireEvent.change(dialog.getByPlaceholderText("Search by name or number…"), { target: { value: "person 58" } });
+    expect(dialog.getByText("Showing 1–1 of 1")).toBeInTheDocument();
+  });
+});
+
+describe("waitingText", () => {
+  it("explains a hold caused by WhatsApp's marketing limit, without the wrong 5 minutes", () => {
+    const text = waitingText(
+      "On hold: 32 of the last 100 messages failed. Most common reason: This message was not delivered to maintain healthy ecosystem engagement. A few will be tried again in an hour."
+    );
+    expect(text).toContain("WhatsApp blocked 32 of the last 100 messages.");
+    expect(text).toContain("About an hour after it stopped");
+    expect(text).not.toMatch(/ecosystem|5 minutes/);
+  });
+
+  it("keeps the reason for other holds, and the right wait for other problems", () => {
+    expect(waitingText("On hold: 25 of the last 50 messages failed. Most common reason: Payment issue. A few will be tried again in an hour.")).toContain("Payment issue. About an hour");
+    expect(waitingText("WhatsApp's daily limit of 250 people is reached. The rest go out by themselves as it frees up.")).not.toContain("5 minutes");
+    expect(waitingText("Trying again now.")).toBe("Trying again now.");
+    expect(waitingText("Payment issue.")).toBe("Waiting. WhatsApp said: Payment issue. It tries again every 5 minutes.");
   });
 });

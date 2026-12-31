@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { CheckCheck, Eye, Loader2, MessageCircle, MessagesSquare, Pause, Play, Plus, Send, Trash2, Users, XCircle } from "lucide-react";
+import { CheckCheck, Eye, Loader2, MessageCircle, MessagesSquare, Pause, Play, Plus, RotateCw, Send, Trash2, Users, XCircle } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { EmptyState } from "@/components/EmptyState";
@@ -23,6 +23,7 @@ import {
   getCampaignMessages,
   getCampaigns,
   getComplianceLog,
+  setCampaignAutoRetry,
   setCampaignStatus,
   type CampaignMessage,
   type CampaignMessageStatus,
@@ -34,7 +35,7 @@ import {
 import { WhatsAppCampaignForm } from "./WhatsAppCampaignForm";
 import { WhatsAppChat } from "./WhatsAppChat";
 import { WhatsAppTemplateForm, WhatsAppTemplateList } from "./WhatsAppTemplates";
-import { DEMO_COMPLIANCE_LOG, DEMO_MESSAGES, DEMO_OVERVIEW, INTEREST_CHAT, STARTERS, TRIGGERS, audienceLabel, previewText } from "./whatsappCampaignShared";
+import { DEMO_COMPLIANCE_LOG, DEMO_MESSAGES, DEMO_OVERVIEW, INTEREST_CHAT, STARTERS, TRIGGERS, audienceLabel, failureText, previewText, waitingText } from "./whatsappCampaignShared";
 
 const STATUS: Record<CampaignStatus, { label: string; variant: BadgeProps["variant"] }> = {
   Scheduled: { label: "Scheduled", variant: "default" },
@@ -65,6 +66,7 @@ export default function WhatsAppCampaigns() {
   const [cancelling, setCancelling] = useState<WhatsAppCampaign | null>(null);
   const [deleting, setDeleting] = useState<WhatsAppCampaign | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState<WhatsAppCampaign | null>(null);
   const { toast } = useToast();
 
   // Keep the numbers moving while something is going out.
@@ -75,7 +77,7 @@ export default function WhatsAppCampaigns() {
     return () => clearInterval(timer);
   }, [moving, reload]);
 
-  async function change(campaign: WhatsAppCampaign, status: "Active" | "Paused") {
+  async function change(campaign: WhatsAppCampaign, status: "Active" | "Paused" | "Sending") {
     if (!apiEnabled()) {
       toast({ title: "Demo only", description: "Nothing was changed." });
       return;
@@ -83,7 +85,21 @@ export default function WhatsAppCampaigns() {
     setBusy(campaign.id);
     try {
       await setCampaignStatus(campaign.id, status);
-      toast({ variant: "success", title: status === "Active" ? "Switched on" : "Paused" });
+      toast({ variant: "success", title: status === "Active" ? "Switched on" : status === "Paused" ? "Paused" : "Trying again now" });
+    } catch (err) {
+      toast({ variant: "error", title: "Couldn't change it", description: userMessage(err) });
+    } finally {
+      setBusy(null);
+      reload();
+    }
+  }
+
+  async function stopRetry(campaign: WhatsAppCampaign) {
+    if (!apiEnabled()) return;
+    setBusy(campaign.id);
+    try {
+      await setCampaignAutoRetry(campaign.id, false);
+      toast({ variant: "success", title: "They will not be tried again" });
     } catch (err) {
       toast({ variant: "error", title: "Couldn't change it", description: userMessage(err) });
     } finally {
@@ -136,7 +152,7 @@ export default function WhatsAppCampaigns() {
     ) : (
       <ul className="grid gap-4 xl:grid-cols-2">
         {items.map((c) => (
-          <CampaignCard key={c.id} campaign={c} busy={busy === c.id} canSend={data.canSend} onOpen={() => setOpen(c)} onCancel={() => setCancelling(c)} onDelete={() => setDeleting(c)} onChange={(s) => void change(c, s)} />
+          <CampaignCard key={c.id} campaign={c} busy={busy === c.id} canSend={data.canSend} onOpen={() => setOpen(c)} onCancel={() => setCancelling(c)} onDelete={() => setDeleting(c)} onRetry={(on) => (on ? setRetrying(c) : void stopRetry(c))} onChange={(s) => void change(c, s)} />
         ))}
       </ul>
     );
@@ -216,6 +232,23 @@ export default function WhatsAppCampaigns() {
         }}
       />
       <ConfirmDialog
+        open={!!retrying}
+        onOpenChange={(next) => !next && setRetrying(null)}
+        title={`Try ${retrying?.retryable ?? 0} people again?`}
+        description={`WhatsApp blocks another offer to them for 24 hours, so each gets it 24 hours after the first try, all by ${retrying?.retryFromUtc ? formatDate(retrying.retryFromUtc, "datetime") : "tomorrow"}. The message stays the same: check that its dates will still be right. "${retrying ? previewText(retrying.templateBody, retrying.variables) : ""}"`}
+        cancelLabel="Not now"
+        confirmLabel="Try them again"
+        onConfirm={async () => {
+          if (!retrying || !apiEnabled()) return;
+          try {
+            await setCampaignAutoRetry(retrying.id, true);
+            toast({ variant: "success", title: "They will be tried again after 24 hours" });
+          } finally {
+            reload();
+          }
+        }}
+      />
+      <ConfirmDialog
         open={!!deleting}
         onOpenChange={(next) => !next && setDeleting(null)}
         title="Delete this campaign?"
@@ -271,14 +304,15 @@ function InterestExample({ disabled, onStart }: { disabled: boolean; onStart: ()
   );
 }
 
-function CampaignCard({ campaign: c, busy, canSend, onOpen, onCancel, onDelete, onChange }: {
+function CampaignCard({ campaign: c, busy, canSend, onOpen, onCancel, onDelete, onRetry, onChange }: {
   campaign: WhatsAppCampaign;
   busy: boolean;
   canSend: boolean;
   onOpen: () => void;
   onCancel: () => void;
   onDelete: () => void;
-  onChange: (status: "Active" | "Paused") => void;
+  onRetry: (on: boolean) => void;
+  onChange: (status: "Active" | "Paused" | "Sending") => void;
 }) {
   const { icon: Icon, tone, title } = TRIGGERS[c.trigger];
   const status = STATUS[c.status];
@@ -311,12 +345,26 @@ function CampaignCard({ campaign: c, busy, canSend, onOpen, onCancel, onDelete, 
           </dl>
           <CardAnswers campaignId={c.id} sent={c.sent} />
           {c.waiting > 0 && <p className="text-sm text-muted-foreground">{c.waiting} waiting to go out.</p>}
-          {c.lastError && <InlineAlert variant="error">Waiting. WhatsApp said: {c.lastError} It tries again every 5 minutes.</InlineAlert>}
+          {c.lastError && <InlineAlert variant="error">{waitingText(c.lastError)}</InlineAlert>}
+
+          {c.autoRetry && c.retryable > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {c.retryable} blocked by WhatsApp&apos;s limit per person will be tried once more{c.retryFromUtc && `, all by ${formatDate(c.retryFromUtc, "datetime")}`}.
+            </p>
+          )}
 
           <div className="mt-auto flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={onOpen}><Users className="h-4 w-4" />See people</Button>
             {(c.status === "Scheduled" || c.status === "Sending") && (
               <Button variant="outline" size="sm" onClick={onCancel}><XCircle className="h-4 w-4" />Cancel</Button>
+            )}
+            {c.retryable > 0 && (
+              <Button variant={c.autoRetry ? "outline" : "default"} size="sm" disabled={busy || !canSend} onClick={() => onRetry(!c.autoRetry)}>
+                <RotateCw className="h-4 w-4" />{c.autoRetry ? "Don't retry" : `Retry failed (${c.retryable})`}
+              </Button>
+            )}
+            {c.lastError && (c.status === "Sending" || c.status === "Active") && (
+              <Button size="sm" disabled={busy || !canSend} onClick={() => onChange("Sending")}><RotateCw className="h-4 w-4" />Try again now</Button>
             )}
             {c.status === "Active" && (
               <Button variant="outline" size="sm" disabled={busy} onClick={() => onChange("Paused")}><Pause className="h-4 w-4" />Pause</Button>
@@ -379,7 +427,7 @@ const COLUMNS: DataTableColumn<CampaignMessage>[] = [
       <div>
         <Badge variant={MESSAGE_STATUS[m.status].variant}>{MESSAGE_STATUS[m.status].label}</Badge>
         {m.interested && <Badge className="ml-1.5" variant="warning">Interested</Badge>}
-        {m.error && <p className="mt-1 text-xs text-muted-foreground">{m.error}</p>}
+        {m.error && <p className="mt-1 max-w-[18rem] text-xs text-muted-foreground">{failureText(m.error)}</p>}
       </div>
     ),
   },
@@ -409,7 +457,7 @@ const COLUMNS: DataTableColumn<CampaignMessage>[] = [
 function CampaignDialog({ campaign, onClose }: { campaign: WhatsAppCampaign | null; onClose: () => void }) {
   return (
     <Dialog open={!!campaign} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-3xl">
+      <DialogContent className="max-w-5xl grid-cols-[minmax(0,1fr)]">
         <DialogHeader>
           <DialogTitle>{campaign?.name}</DialogTitle>
           <DialogDescription>Who got this message and what happened to it.{campaign && campaign.total > 1000 ? " Showing the latest 1,000." : ""}</DialogDescription>
@@ -451,20 +499,59 @@ function ComplianceLog() {
   );
 }
 
+const PEOPLE_FILTERS: { key: string; label: string; match: (m: CampaignMessage) => boolean }[] = [
+  { key: "all", label: "All", match: () => true },
+  { key: "waiting", label: "Waiting", match: (m) => m.status === "Pending" || m.status === "Sending" },
+  { key: "sent", label: "Sent", match: (m) => m.status === "Sent" },
+  { key: "delivered", label: "Delivered", match: (m) => m.status === "Delivered" },
+  { key: "read", label: "Read", match: (m) => m.status === "Read" },
+  { key: "failed", label: "Failed", match: (m) => m.status === "Failed" },
+  { key: "skipped", label: "Left out", match: (m) => m.status === "Skipped" },
+  { key: "interested", label: "Interested", match: (m) => m.interested },
+];
+
 function MessageTable({ id }: { id: string }) {
   const { data, loading, error, reload } = useApiData(() => getCampaignMessages(id), DEMO_MESSAGES);
+  const [filter, setFilter] = useState(PEOPLE_FILTERS[0]);
+  const [query, setQuery] = useState("");
+  const text = query.trim().toLowerCase();
+  const rows = data.filter((m) => filter.match(m) && `${m.name} +${m.phone}`.toLowerCase().includes(text));
   return (
-    <DataTable
-      data={data}
-      columns={COLUMNS}
-      rowKey={(m) => m.id}
-      loading={loading}
-      error={error}
-      onRetry={reload}
-      searchPlaceholder="Search by name or number…"
-      searchFn={(m, q) => `${m.name} ${m.phone}`.toLowerCase().includes(q.toLowerCase())}
-      emptyTitle="Nobody yet"
-      emptyDescription="People show here once messages start going out."
-    />
+    <div className="flex flex-col gap-4">
+      <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
+        {PEOPLE_FILTERS.map((f) => {
+          const count = data.filter(f.match).length;
+          return (
+            <Button
+              key={f.key}
+              variant="outline"
+              size="sm"
+              aria-pressed={f === filter}
+              disabled={count === 0 && f !== filter}
+              onClick={() => setFilter(f)}
+            >
+              {f.label} ({count.toLocaleString("en-IN")})
+            </Button>
+          );
+        })}
+      </div>
+      {/* A new key per filter, so each one opens on its first page. */}
+      <DataTable
+        key={filter.key}
+        data={rows}
+        columns={COLUMNS}
+        rowKey={(m) => m.id}
+        loading={loading}
+        error={error}
+        onRetry={reload}
+        pageSize={25}
+        scrollRows
+        searchPlaceholder="Search by name or number…"
+        searchQuery={query}
+        onSearchChange={setQuery}
+        emptyTitle="Nobody yet"
+        emptyDescription="People show here once messages start going out."
+      />
+    </div>
   );
 }

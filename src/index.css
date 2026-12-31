@@ -158,8 +158,27 @@
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
+  /* Every rem in the app follows this: text, spacing, buttons, sidebar. A percentage, not px,
+     so the browser's or system's own font size setting still counts. --text-scale is the
+     user's choice in Account > Preferences (src/lib/textSize.ts). */
   html {
+    --screen-scale: 1;
+    --text-scale: 1;
+    font-size: calc(100% * var(--screen-scale) * var(--text-scale));
     scroll-behavior: smooth;
+  }
+  html[data-text-size="small"] { --text-scale: 0.9; }
+  html[data-text-size="large"] { --text-scale: 1.125; }
+  html[data-text-size="xlarge"] { --text-scale: 1.25; }
+
+  /* 14-inch laptops: 1366 to 1536 px wide in the browser. */
+  @media (min-width: 1366px) and (max-width: 1599.98px) {
+    html { --screen-scale: 0.9375; }
+  }
+  /* 12-inch laptops, and 14-inch ones at 150% Windows scaling. Phones and tablets below
+     1024 px keep the full size. */
+  @media (min-width: 1024px) and (max-width: 1365.98px) {
+    html { --screen-scale: 0.875; }
   }
 
   ::-webkit-scrollbar {
@@ -632,3 +651,21 @@ body.app-skin .page-banner-actions :is(button:disabled, [aria-disabled="true"]) 
 
 /* Faded small print fails contrast at these steps. */
 body.app-skin :is(.text-muted-foreground\/70, .text-muted-foreground\/80) { color: hsl(var(--muted-foreground)); }
+
+/* Badges and small labels are written in px; let them grow with the text size, never shrink. */
+.text-\[10px\] { font-size: max(0.625rem, 10px); }
+.text-\[11px\]:not(.sm\:text-xs) { font-size: max(0.6875rem, 11px); }
+
+/* On a phone, Large text needs the full width for each figure card. */
+@media (max-width: 639px) {
+  html:is([data-text-size="large"], [data-text-size="xlarge"]) body.app-skin .grid:has(> .kpi-card + .kpi-card) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Four or five figure cards in a row are too narrow for Large and Extra large text on a laptop. */
+@media (min-width: 1024px) and (max-width: 1799.98px) {
+  html:is([data-text-size="large"], [data-text-size="xlarge"]) .grid:has(> .kpi-card + .kpi-card) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
