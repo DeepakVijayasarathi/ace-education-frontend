@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { CheckCheck, Eye, Loader2, MessageCircle, MessagesSquare, Pause, Play, Plus, Send, Trash2, Users, XCircle } from "lucide-react";
+import { CheckCheck, Eye, Loader2, MessageCircle, MessagesSquare, Pause, Play, Plus, RotateCw, Send, Trash2, Users, XCircle } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { EmptyState } from "@/components/EmptyState";
@@ -75,7 +75,7 @@ export default function WhatsAppCampaigns() {
     return () => clearInterval(timer);
   }, [moving, reload]);
 
-  async function change(campaign: WhatsAppCampaign, status: "Active" | "Paused") {
+  async function change(campaign: WhatsAppCampaign, status: "Active" | "Paused" | "Sending") {
     if (!apiEnabled()) {
       toast({ title: "Demo only", description: "Nothing was changed." });
       return;
@@ -83,7 +83,7 @@ export default function WhatsAppCampaigns() {
     setBusy(campaign.id);
     try {
       await setCampaignStatus(campaign.id, status);
-      toast({ variant: "success", title: status === "Active" ? "Switched on" : "Paused" });
+      toast({ variant: "success", title: status === "Active" ? "Switched on" : status === "Paused" ? "Paused" : "Trying again now" });
     } catch (err) {
       toast({ variant: "error", title: "Couldn't change it", description: userMessage(err) });
     } finally {
@@ -278,7 +278,7 @@ function CampaignCard({ campaign: c, busy, canSend, onOpen, onCancel, onDelete, 
   onOpen: () => void;
   onCancel: () => void;
   onDelete: () => void;
-  onChange: (status: "Active" | "Paused") => void;
+  onChange: (status: "Active" | "Paused" | "Sending") => void;
 }) {
   const { icon: Icon, tone, title } = TRIGGERS[c.trigger];
   const status = STATUS[c.status];
@@ -317,6 +317,9 @@ function CampaignCard({ campaign: c, busy, canSend, onOpen, onCancel, onDelete, 
             <Button variant="outline" size="sm" onClick={onOpen}><Users className="h-4 w-4" />See people</Button>
             {(c.status === "Scheduled" || c.status === "Sending") && (
               <Button variant="outline" size="sm" onClick={onCancel}><XCircle className="h-4 w-4" />Cancel</Button>
+            )}
+            {c.lastError && (c.status === "Sending" || c.status === "Active") && (
+              <Button size="sm" disabled={busy || !canSend} onClick={() => onChange("Sending")}><RotateCw className="h-4 w-4" />Try again now</Button>
             )}
             {c.status === "Active" && (
               <Button variant="outline" size="sm" disabled={busy} onClick={() => onChange("Paused")}><Pause className="h-4 w-4" />Pause</Button>

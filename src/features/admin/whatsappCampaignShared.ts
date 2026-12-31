@@ -273,5 +273,7 @@ export function waitingText(lastError: string): string {
   }
   // The daily limit note already says when the rest go out.
   if (lastError.startsWith("WhatsApp's daily limit")) return `Waiting. ${lastError}`;
+  // Our server's own notes, not WhatsApp's words.
+  if (/^(On hold:|Trying again)/.test(lastError)) return lastError;
   return `Waiting. WhatsApp said: ${lastError} It tries again every 5 minutes.`;
 }
