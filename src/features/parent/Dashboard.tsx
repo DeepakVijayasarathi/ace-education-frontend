@@ -2,10 +2,9 @@ import { useMemo, useState } from "react";
 import { getUserTimeZoneAbbreviation } from "@/lib/datetime";
 import { sessionBelongsToChild } from "@/lib/sessionForChild";
 import { Link } from "react-router-dom";
-import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, Clock3, Loader2, PlayCircle, Sparkles, TrendingUp, Video, Wallet, XCircle } from "lucide-react";
+import { CalendarClock, CheckCircle2, Clock3, Loader2, PlayCircle, Sparkles, TrendingUp, Video, Wallet, XCircle } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { KpiCard } from "@/components/KpiCard";
-import { MultiChildSwitcher } from "@/components/MultiChildSwitcher";
 import { ChildDetailsPrompt } from "@/components/ChildDetailsPrompt";
 import { FeeStatusBadge, SessionStatusBadge, sessionStatusLabel } from "@/components/StatusBadge";
 import { PayNowModal } from "@/components/PayNowModal";
@@ -16,7 +15,6 @@ import { InlineAlert } from "@/components/InlineAlert";
 import { ParentCancelClassButton } from "@/components/ParentCancelClassButton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useSession } from "@/state/session";
@@ -26,14 +24,11 @@ import { getInvoicesForParent } from "@/data/invoices";
 import { apiEnabled } from "@/lib/api";
 import { useApiData } from "@/api/hooks";
 import { toFrontendSession } from "@/api/sessions";
-import { listCourseOptions } from "@/api/courses";
 import {
   defaultParentScheduleWindow,
   getParentDashboard,
   getParentInvoices,
   getParentSchedule,
-  listMyEnrollmentForms,
-  type ApiEnrollmentForm,
   type ApiParentChildSummary,
   type ApiParentDashboard,
 } from "@/api/parentPortal";
@@ -42,8 +37,6 @@ import { cn, formatCurrency, formatDate, formatTimeLabel, invoiceBalance } from 
 import { CHART_PALETTE } from "@/lib/roles";
 import type { Child, ClassSession, Invoice } from "@/types";
 import { compareSessionAsc, compareSessionDesc, isJoinable, joinHint, minutesUntilStart } from "./utils";
-import { parseAnswers, resubmitPath } from "./enrollmentPrefill";
-import { formatSchedulePreference, readSchedulePreference } from "@/lib/schedulePreference";
 import { useI18n } from "@/i18n";
 
 const PARENT_ID = "p-1";
@@ -69,7 +62,7 @@ function apiChildToChild(summary: ApiParentChildSummary, enrolled: boolean, inde
 
 export default function ParentDashboard() {
   const { t } = useI18n();
-  const { activeChildId, enrolledChildIds, userName, children: familyChildren, childrenError, reloadChildren } = useSession();
+  const { activeChildId, userName, children: familyChildren, childrenError, reloadChildren } = useSession();
   const mockChild = getChildById(activeChildId);
   const [payOpen, setPayOpen] = useState(false);
 
@@ -84,16 +77,6 @@ export default function ParentDashboard() {
   );
 
   const usingApi = apiEnabled();
-
-  // Enrollments the parent has submitted that the admin hasn't approved yet — shown
-  // as pending students with their submitted answers, so a fresh submission is
-  // immediately visible instead of the child silently "not existing" until approval.
-  const { data: myForms, error: formsError, reload: reloadForms } = useApiData<ApiEnrollmentForm[]>(() => listMyEnrollmentForms(), []);
-  const awaitingForms = useMemo(
-    () => (usingApi ? myForms.filter((f) => f.status === "Submitted" || f.status === "Rejected") : []),
-    [usingApi, myForms]
-  );
-  const { data: courseOptions } = useApiData(() => listCourseOptions(), []);
 
   const apiChildren = apiDash?.children ?? [];
   // The shared child switcher drives activeChildId; match the dashboard's child to it.
@@ -175,28 +158,12 @@ export default function ParentDashboard() {
         <PageHeader title={t("parent.title")} description={t("parent.description")} />
         {usingApi && dashError ? (
           <ErrorState description={t("parent.loadError")} onRetry={reloadDash} />
-        ) : awaitingForms.length > 0 ? (
-          <PendingEnrollments forms={awaitingForms} courseOptions={courseOptions} />
-        ) : usingApi && formsError ? (
-          <ErrorState title="Couldn't load your enrollments" description={formsError} onRetry={reloadForms} />
         ) : (
-          <EmptyState
-            icon={Sparkles}
-            title={t("parent.noChild")}
-            description={t("parent.noChildDesc")}
-            action={
-              <Button asChild>
-                <Link to="/parent/add-child">{t("parent.addChild")}</Link>
-              </Button>
-            }
-          />
+          <EmptyState icon={Sparkles} title={t("parent.noChild")} description={t("parent.noChildDesc")} />
         )}
       </div>
     );
   }
-
-  // The mandatory first-login enrollment form gates the dashboard (API flag when live)
-  const isEnrolled = apiEnabled() && apiDash ? apiDash.enrollmentFormCompleted : enrolledChildIds.includes(child.id);
 
   return (
     <div>
@@ -205,8 +172,6 @@ export default function ParentDashboard() {
         title={t("parent.welcomeBack", { name: firstName })}
         description={t("parent.howDoing", { name: child.name.split(" ")[0] })}
       />
-
-      <MultiChildSwitcher />
 
       {childrenError && (
         <InlineAlert variant="warning" className="mt-4">
@@ -217,27 +182,9 @@ export default function ParentDashboard() {
         </InlineAlert>
       )}
 
-      {formsError && (
-        <InlineAlert variant="warning" className="mt-4">
-          Could not load your enrollment requests ({formsError}).{" "}
-          <button type="button" className="underline" onClick={reloadForms}>
-            Retry
-          </button>
-        </InlineAlert>
-      )}
-
-      {usingApi && isEnrolled && <ChildDetailsPrompt childId={child.id} childName={child.name} />}
-
-      {awaitingForms.length > 0 && (
-        <div className="mt-6">
-          <PendingEnrollments forms={awaitingForms} courseOptions={courseOptions} />
-        </div>
-      )}
+      {usingApi && <ChildDetailsPrompt childId={child.id} childName={child.name} />}
 
       <div className="mt-6">
-        {!isEnrolled ? (
-          <EnrollmentGate child={child} />
-        ) : (
           <div className="flex flex-col gap-6">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <KpiCard label={t("parent.classesCompleted")} value={String(child.classesCompleted)} icon={CheckCircle2} tone="success" loading={usingApi && dashLoading} />
@@ -294,7 +241,6 @@ export default function ParentDashboard() {
               </Card>
             </div>
           </div>
-        )}
       </div>
 
       {invoice && (
@@ -539,102 +485,3 @@ function RecentRow({ session }: { session: ClassSession }) {
   );
 }
 
-/** One submitted-but-unreviewed (or rejected) enrollment, with the answers the parent gave. */
-function PendingEnrollments({
-  forms,
-  courseOptions,
-}: {
-  forms: ApiEnrollmentForm[];
-  courseOptions: { id: string; name: string }[];
-}) {
-  const { t } = useI18n();
-  return (
-    <div className="flex flex-col gap-4">
-      {forms.map((form) => {
-        const answers = parseAnswers(form.formDataJson);
-        const text = (key: string) => (typeof answers[key] === "string" && answers[key] ? String(answers[key]) : "—");
-        const childName = text("childName") === "—" ? t("parent.namePending") : text("childName");
-        const rejected = form.status === "Rejected";
-        const courseName = courseOptions.find((c) => c.id === answers.courseInterest)?.name ?? "—";
-        const schedulePreference = formatSchedulePreference(readSchedulePreference(answers));
-
-        return (
-          <Card key={form.id} className={cn("p-5", rejected ? "border-destructive/40 bg-destructive/5" : "border-warning/40 bg-warning/5")}>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span
-                  className={cn(
-                    "flex h-11 w-11 items-center justify-center rounded-xl",
-                    rejected ? "bg-destructive/10 text-destructive" : "bg-warning/20 text-warning-foreground"
-                  )}
-                >
-                  <Clock3 className="h-5 w-5" />
-                </span>
-                <div>
-                  <p className="font-semibold text-foreground">{childName}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {t("parent.submitted", { date: form.submittedAtUtc ? formatDate(form.submittedAtUtc, "long") : "—" })}
-                  </p>
-                </div>
-              </div>
-              <Badge variant={rejected ? "destructive" : "warning"}>{rejected ? t("parent.needsChanges") : t("parent.pendingApproval")}</Badge>
-            </div>
-
-            <div className="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
-              <PendingValue label={t("parent.dob")} value={text("dob") === "—" ? "—" : formatDate(text("dob"))} />
-              <PendingValue label={t("parent.grade")} value={text("grade")} />
-              <PendingValue label={t("parent.school")} value={text("schoolName")} />
-              <PendingValue label={t("parent.course")} value={courseName} />
-              <PendingValue label={t("parent.schedule")} value={schedulePreference} />
-              <PendingValue label={t("parent.startDate")} value={text("startDate") === "—" ? "—" : formatDate(text("startDate"))} />
-            </div>
-
-            <p className="mt-4 text-xs text-muted-foreground">
-              {rejected
-                ? t("parent.corrections")
-                : form.childId
-                  ? t("parent.thanks")
-                  : t("parent.reviewing")}
-            </p>
-            {rejected && (
-              <Button size="sm" asChild className="mt-3">
-                <Link to={resubmitPath(form)}>
-                  {t("parent.editResubmit")} <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </Button>
-            )}
-          </Card>
-        );
-      })}
-    </div>
-  );
-}
-
-function PendingValue({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className="mt-0.5 font-medium capitalize text-foreground">{value}</p>
-    </div>
-  );
-}
-
-function EnrollmentGate({ child }: { child: Child }) {
-  const { t } = useI18n();
-  return (
-    <Card className="border-warning/40 bg-warning/5 p-8 text-center">
-      <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-warning/20 text-warning-foreground">
-        <AlertTriangle className="h-7 w-7" />
-      </span>
-      <h2 className="text-lg font-bold text-foreground">{t("parent.finishTitle", { name: child.name.split(" ")[0] })}</h2>
-      <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-        {t("parent.finishDesc", { name: child.name.split(" ")[0] })}
-      </p>
-      <Button asChild className="mt-5">
-        <Link to={`/parent/enrollment?childId=${child.id}`}>
-          {t("parent.completeEnrollment")} <ArrowRight className="h-4 w-4" />
-        </Link>
-      </Button>
-    </Card>
-  );
-}

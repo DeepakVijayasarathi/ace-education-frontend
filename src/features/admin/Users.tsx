@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChildSchedulePreferenceSummary } from "@/components/ChildSchedulePreferenceSummary";
 import { useSearchParams } from "react-router-dom";
-import { CheckCircle2, Copy, GraduationCap, HeartHandshake, KeyRound, Loader2, Mail, Mic, MessageCircle, MonitorSmartphone, Plus, ShieldCheck, Sparkles, Trash2, UserCog, Users as UsersIcon, Video } from "lucide-react";
+import { CheckCircle2, Copy, GraduationCap, HeartHandshake, KeyRound, Loader2, Mail, Mic, MessageCircle, MonitorSmartphone, Plus, ShieldCheck, Sparkles, Trash2, UserCog, Video } from "lucide-react";
 import { useBrand } from "@/lib/branding";
 import { PageHeader } from "@/components/PageHeader";
 import { useToast } from "@/hooks/use-toast";
@@ -25,7 +25,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
-import { PARENTS, TEACHERS, ADMISSION_TEAM, SUB_ADMINS, getParentById } from "@/data/users";
+import { TEACHERS, ADMISSION_TEAM, SUB_ADMINS, getParentById } from "@/data/users";
 import { CHILDREN } from "@/data/children";
 import { getCourseById } from "@/data/courses";
 import { DEMO_DEPARTMENTS } from "@/data/departments";
@@ -35,7 +35,6 @@ import { CHART_PALETTE } from "@/lib/roles";
 import { apiEnabled, userMessage } from "@/lib/api";
 import { useApiData } from "@/api/hooks";
 import {
-  bulkImportStudents,
   bulkImportUsers,
   changeUserRole,
   createUser,
@@ -44,9 +43,7 @@ import {
   exportStudents,
   exportUsers,
   getCredentialChannels,
-  getParentHardDeletePreview,
   getStudentHardDeletePreview,
-  hardDeleteParent,
   hardDeleteStudent,
   listAllUsers,
   listStudents,
@@ -85,7 +82,6 @@ interface AddUserRoleOption {
 }
 
 const BASE_ADD_USER_ROLES: AddUserRoleOption[] = [
-  { key: "parent", label: "Parent", apiRole: "Parent" },
   { key: "teacher", label: "Teacher", apiRole: "Teacher" },
   { key: "admission", label: "Admission Team", apiRole: "AdmissionTeam" },
   { key: "subadmin", label: "Parent Relationship Manager", apiRole: "SubAdmin" },
@@ -93,14 +89,12 @@ const BASE_ADD_USER_ROLES: AddUserRoleOption[] = [
 
 // These preset names already have a dedicated base option above (or, for "admin", can
 // never be self-service created) — skip them so the flattened list has no look-alike
-// duplicates. "student" is also skipped: it's a real system RoleDefinition (0 permissions,
-// DefaultRoute "/student"), but it exists only to back the Parent's own "Student View"
-// preview — assigning it to a staff account grants nothing useful and shows up as a
-// confusing "Student" badge on what's actually a Sub Admin account.
-const ROLE_PRESET_NAMES_TO_SKIP = new Set(["admin", "teacher", "parent", "admission", "sub-admin", "student"]);
+// duplicates. "student" is also skipped here: direct staff-side account creation only
+// ever makes Teacher/AdmissionTeam/SubAdmin accounts — a Student account is only ever
+// created by the enrollment-approval flow, never from this dialog.
+const ROLE_PRESET_NAMES_TO_SKIP = new Set(["admin", "teacher", "admission", "sub-admin", "student"]);
 
 const FRONTEND_ROLE_TO_API: Record<string, ApiRole> = {
-  parent: "Parent",
   teacher: "Teacher",
   admission: "AdmissionTeam",
   subadmin: "SubAdmin",
@@ -112,14 +106,9 @@ export default function AdminUsers() {
   // read-only via View; anyone else here still only views parents. Enforced server-side too.
   const { role: sessionRole } = useSession();
   const canViewAnyone = sessionRole === "admin";
-  const canViewAs = (user: { role: string }) => user.role === "parent" || (canViewAnyone && user.role !== "admin");
+  const canViewAs = (user: { role: string }) => canViewAnyone && user.role !== "admin";
   const brand = useBrand();
   const { toast } = useToast();
-  const {
-    data: parents,
-    error: parentsError,
-    reload: reloadParents,
-  } = useApiData(() => listAllUsers("Parent").then((items) => items.map(toAppUser)), PARENTS);
   const { data: teachers, error: teachersError, reload: reloadTeachers } = useApiData(
     () => listAllUsers("Teacher").then((items) => items.map(toAppUser)),
     TEACHERS
@@ -134,36 +123,12 @@ export default function AdminUsers() {
   const { data: students, error: studentsError, reload: reloadStudents } = useApiData<StudentRow[]>(listStudents, CHILDREN);
   const { data: departments } = useApiData<ApiDepartment[]>(() => listDepartments(false), DEMO_DEPARTMENTS);
 
-  // Batches are organized by child, not by parent, so staff look a child up far more often
-  // than they look up a parent by name — but the Parents tab could only ever be searched by
-  // the parent's own name/email. Each parent row now also carries its children's names (shown
-  // in their own column, and picked up for free by DataTable's default search, which matches
-  // against every field on the row) so a child's name finds their parent's account directly.
-  const parentsWithChildren = useMemo(() => {
-    const childrenByParentId = new Map<string, string[]>();
-    for (const s of students) {
-      // In demo mode there's only one id space, so parentUserId is unset and parentId (the
-      // mock ParentProfileId, e.g. "p-1") already matches a parent row's own id directly. In
-      // API mode the parents list here is keyed by the parent's account id (User.Id, from the
-      // Users API) which is a DIFFERENT id than the child's ParentProfileId — parentUserId is
-      // the field that actually matches those rows; keying off parentId there left every real
-      // parent's childrenNames empty, so neither the "Children" column nor searching a parent
-      // by their child's name ever worked outside demo mode.
-      const key = s.parentUserId || s.parentId;
-      if (!key) continue;
-      const list = childrenByParentId.get(key) ?? [];
-      list.push(s.name);
-      childrenByParentId.set(key, list);
-    }
-    return parents.map((p) => ({ ...p, childrenNames: (childrenByParentId.get(p.id) ?? []).join(", ") }));
-  }, [parents, students]);
-
   // Deep link from elsewhere in the app (e.g. a batch's roster, which has no student-detail
   // view of its own — this same dialog is the one place email/parent/login info actually
-  // lives) straight to one student's own detail dialog, on the right tab.
+  // lives) straight to one student's own detail dialog.
   const [searchParams, setSearchParams] = useSearchParams();
   const deepLinkStudentId = searchParams.get("studentId");
-  const [activeTab, setActiveTab] = useState(deepLinkStudentId ? "students" : "parents");
+  const [activeTab, setActiveTab] = useState("students");
 
   const [detailUser, setDetailUser] = useState<AppUser | null>(null);
   const [detailChild, setDetailChild] = useState<Child | null>(null);
@@ -304,7 +269,6 @@ export default function AdminUsers() {
       }
 
       setEditUser(null);
-      reloadParents();
       reloadTeachers();
       reloadStaff();
       toast({ variant: "success", title: "Profile updated" });
@@ -339,7 +303,6 @@ export default function AdminUsers() {
       await deleteUser(deleteTarget.id);
       setBanner({ ok: true, text: `${deleteTarget.name}'s account was deleted.` });
       setDetailUser(null);
-      reloadParents();
       reloadTeachers();
       reloadStaff();
       toast({ variant: "success", title: "Account deleted", description: `${deleteTarget.name}'s account was removed.` });
@@ -391,50 +354,7 @@ export default function AdminUsers() {
     }
   }
 
-  // Hard-delete (Parent) — a separate, stricter action from deleteTarget's soft delete above:
-  // permanently removes the account and every mapped row across every other table (invoices,
-  // payments, refunds, enrollments, engagement, ...), logged first for future reference. Fetches
-  // the preview BEFORE opening the confirm dialog so the popup opens already showing exactly
-  // what will be removed, rather than a spinner inside the dialog itself.
-  const [hardDeleteUserTarget, setHardDeleteUserTarget] = useState<AppUser | null>(null);
-  const [hardDeleteUserPreview, setHardDeleteUserPreview] = useState<ApiDataDeletionPreview | null>(null);
-  const [loadingHardDeleteUserPreview, setLoadingHardDeleteUserPreview] = useState(false);
-
-  async function openHardDeleteUser(user: AppUser) {
-    if (!apiEnabled()) {
-      toast({ variant: "error", title: "Not available in demo mode", description: "Hard delete needs a live backend to compute what it would remove." });
-      return;
-    }
-    setLoadingHardDeleteUserPreview(true);
-    try {
-      const preview = await getParentHardDeletePreview(user.id);
-      setHardDeleteUserTarget(user);
-      setHardDeleteUserPreview(preview);
-    } catch (err) {
-      const message = userMessage(err, "Could not check what this would delete.");
-      toast({ variant: "error", title: "Couldn't open delete preview", description: message });
-    } finally {
-      setLoadingHardDeleteUserPreview(false);
-    }
-  }
-
-  async function handleHardDeleteUser() {
-    if (!hardDeleteUserTarget) return;
-    await hardDeleteParent(hardDeleteUserTarget.id);
-    setBanner({ ok: true, text: `${hardDeleteUserTarget.name}'s account and all mapped data were permanently deleted.` });
-    setDetailUser(null);
-    setHardDeleteUserTarget(null);
-    setHardDeleteUserPreview(null);
-    reloadParents();
-    reloadStudents();
-    toast({
-      variant: "success",
-      title: "Account permanently deleted",
-      description: `${hardDeleteUserTarget.name}'s account and all mapped data were removed. A copy of everything deleted is kept in the deletion log.`,
-    });
-  }
-
-  // Hard-delete (Student) — same idea as the Parent flow above, scoped to just this child: never
+  // Hard-delete (Student) — scoped to just this child: never
   // touches the parent account, siblings, batches or class sessions themselves.
   const [hardDeleteChildTarget, setHardDeleteChildTarget] = useState<Child | null>(null);
   const [hardDeleteChildPreview, setHardDeleteChildPreview] = useState<ApiDataDeletionPreview | null>(null);
@@ -564,7 +484,7 @@ export default function AdminUsers() {
   }
 
   const [addOpen, setAddOpen] = useState(false);
-  const [addRole, setAddRole] = useState("parent");
+  const [addRole, setAddRole] = useState("teacher");
   const [addName, setAddName] = useState("");
   const [addEmail, setAddEmail] = useState("");
   const [addPhone, setAddPhone] = useState("");
@@ -624,8 +544,8 @@ export default function AdminUsers() {
     setPinResult(null);
   }, [detailUser]);
 
-  // Bulk resend — shared by the Parents and Teachers tabs (both list AppUser rows).
-  const [selectedParentIds, setSelectedParentIds] = useState<Set<string>>(new Set());
+  // Bulk resend — shared by the Students (keyed by their login's studentUserId) and Teachers tabs.
+  const [selectedStudentIds, setSelectedStudentIds] = useState<Set<string>>(new Set());
   const [selectedTeacherIds, setSelectedTeacherIds] = useState<Set<string>>(new Set());
   const [bulkConfirmIds, setBulkConfirmIds] = useState<string[] | null>(null);
   const [bulkSending, setBulkSending] = useState(false);
@@ -652,7 +572,7 @@ export default function AdminUsers() {
     }
     setBulkResult(failed === 0 ? `Sent to all ${succeeded} selected user(s).` : `Sent to ${succeeded}, failed for ${failed}. ${[...reasons].join(" ")}`);
     setBulkSending(false);
-    setSelectedParentIds(new Set());
+    setSelectedStudentIds(new Set());
     setSelectedTeacherIds(new Set());
   }
 
@@ -721,7 +641,6 @@ export default function AdminUsers() {
       setAddName("");
       setAddEmail("");
       setAddPhone("");
-      reloadParents();
       reloadTeachers();
       reloadStaff();
       toast({ variant: "success", title: "User created" });
@@ -788,31 +707,6 @@ export default function AdminUsers() {
 
   const teacherColumns = useMemo(() => [...userColumns, pinColumn], [userColumns, pinColumn]);
 
-  // Same as userColumns but with "Department" (always blank for a parent) swapped for
-  // "Children" — both a useful column on its own (batches are organized by child) and, since
-  // it's part of the row DataTable searches against, what makes searching by a child's name find
-  // their parent's account.
-  const parentColumns = useMemo<DataTableColumn<AppUser & { childrenNames: string }>[]>(
-    () => [
-      userColumns[0],
-      userColumns[1],
-      {
-        key: "childrenNames",
-        header: "Children",
-        accessor: (row) => row.childrenNames,
-        render: (row) => (row.childrenNames ? <span className="text-sm">{row.childrenNames}</span> : <span className="text-muted-foreground">—</span>),
-      },
-      userColumns[3],
-      userColumns[4],
-      {
-        key: "pin",
-        header: "",
-        render: (row) => <UserPinCell userId={row.id} userName={row.name} viewable={row.pinViewable} canShowPin={canViewAnyone} viewAs />,
-      },
-    ],
-    [userColumns, canViewAnyone]
-  );
-
   const studentColumns: DataTableColumn<StudentRow>[] = useMemo(
     () => [
       {
@@ -826,17 +720,17 @@ export default function AdminUsers() {
             <div className="min-w-0">
               <p className="truncate font-semibold text-foreground">{row.name}</p>
               <p className="text-xs text-muted-foreground">
-                {[row.grade, row.age ? `Age ${row.age}` : ""].filter(Boolean).join(" · ")}
+                {[row.loginId, row.grade, row.age ? `Age ${row.age}` : ""].filter(Boolean).join(" · ")}
               </p>
             </div>
           </div>
         ),
       },
       {
-        key: "parent",
-        header: "Parent",
-        accessor: (row) => row.parentName ?? getParentById(row.parentId)?.name ?? "",
-        render: (row) => <span className="text-sm">{row.parentName ?? getParentById(row.parentId)?.name ?? "—"}</span>,
+        key: "guardian",
+        header: "Guardian",
+        accessor: (row) => row.guardianName ?? getParentById(row.parentId)?.name ?? "",
+        render: (row) => <span className="text-sm">{row.guardianName ?? getParentById(row.parentId)?.name ?? "—"}</span>,
       },
       {
         key: "course",
@@ -865,8 +759,25 @@ export default function AdminUsers() {
         accessor: (row) => row.feeStatus,
         render: (row) => <FeeStatusBadge status={row.feeStatus} />,
       },
+      {
+        key: "status",
+        header: "Status",
+        sortable: true,
+        accessor: (row) => row.status ?? "",
+        render: (row) => (row.status ? <UserStatusBadge status={row.status} /> : <span className="text-muted-foreground">—</span>),
+      },
+      {
+        key: "pin",
+        header: "",
+        render: (row) =>
+          row.studentUserId ? (
+            <UserPinCell userId={row.studentUserId} userName={row.name} viewable={!!row.pinViewable} canShowPin={canViewAnyone} viewAs={canViewAnyone} />
+          ) : (
+            <span className="text-muted-foreground">—</span>
+          ),
+      },
     ],
-    []
+    [canViewAnyone]
   );
 
   const staffColumns: DataTableColumn<AppUser>[] = useMemo(
@@ -910,7 +821,7 @@ export default function AdminUsers() {
       <PageHeader
         eyebrow="Directory"
         title="Users"
-        description="Manage parents, students, teachers, admission team and relationship managers across the platform."
+        description="Manage students, teachers, admission team and relationship managers across the platform."
         actions={
           <Button onClick={openAddUser}>
             <Plus className="h-4 w-4" />
@@ -919,9 +830,9 @@ export default function AdminUsers() {
         }
       />
 
-      {apiEnabled() && parentsError && (
+      {apiEnabled() && studentsError && (
         <InlineAlert variant="warning" className="mb-4">
-          Could not reach the API ({parentsError}) — showing demo data.
+          Could not reach the API ({studentsError}) — showing demo data.
         </InlineAlert>
       )}
 
@@ -939,9 +850,6 @@ export default function AdminUsers() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
-          <TabsTrigger value="parents" className="gap-1.5">
-            <UsersIcon className="h-4 w-4" /> Parents
-          </TabsTrigger>
           <TabsTrigger value="students" className="gap-1.5">
             <GraduationCap className="h-4 w-4" /> Students
           </TabsTrigger>
@@ -953,38 +861,6 @@ export default function AdminUsers() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="parents">
-          <DataTable
-            data={parentsWithChildren}
-            columns={parentColumns}
-            rowKey={(row) => row.id}
-            searchPlaceholder="Search parents by name, email or their child's name…"
-            onRowClick={(row) => setDetailUser(row)}
-            emptyTitle="No parent accounts yet"
-            emptyDescription="Parent accounts are created when a student enrolls, or you can add one directly with Add User above."
-            selectable
-            selectedKeys={selectedParentIds}
-            onSelectionChange={setSelectedParentIds}
-            bulkActions={
-              <Button size="sm" className="h-7 px-2 text-xs" disabled={bulkSending} onClick={() => setBulkConfirmIds([...selectedParentIds])}>
-                <Mail className="h-3 w-3" /> Resend credentials
-              </Button>
-            }
-            error={apiEnabled() ? parentsError : null}
-            onRetry={reloadParents}
-            toolbar={
-              <BulkImportExportBar
-                entityLabel="parents"
-                templateColumns={["Email", "FirstName", "LastName", "Phone"]}
-                onImport={(file, suppressWelcomeEmail) => bulkImportUsers(file, "Parent", suppressWelcomeEmail)}
-                onExport={() => exportUsers("Parent")}
-                onImported={reloadParents}
-                suppressWelcomeEmailOption
-              />
-            }
-          />
-        </TabsContent>
-
         <TabsContent value="students">
           <DataTable
             data={students}
@@ -993,14 +869,32 @@ export default function AdminUsers() {
             searchPlaceholder="Search students by name…"
             onRowClick={(row) => setDetailChild(row)}
             emptyTitle="No students enrolled yet"
-            emptyDescription="Students appear here once a parent adds a child, or you can import a batch using the button above."
+            emptyDescription="Students appear here once their enrollment form is approved by the admission team."
+            selectable
+            selectedKeys={selectedStudentIds}
+            onSelectionChange={setSelectedStudentIds}
+            bulkActions={
+              <Button
+                size="sm"
+                className="h-7 px-2 text-xs"
+                disabled={bulkSending}
+                onClick={() =>
+                  setBulkConfirmIds(
+                    students.filter((s) => selectedStudentIds.has(s.id) && s.studentUserId).map((s) => s.studentUserId!)
+                  )
+                }
+              >
+                <Mail className="h-3 w-3" /> Resend credentials
+              </Button>
+            }
             error={apiEnabled() ? studentsError : null}
             onRetry={reloadStudents}
             toolbar={
               <BulkImportExportBar
                 entityLabel="students"
-                templateColumns={["ParentEmail", "StudentFullName", "DateOfBirth", "AcademicLevel"]}
-                onImport={bulkImportStudents}
+                templateColumns={[]}
+                canImport={false}
+                onImport={async () => ({ totalRows: 0, succeededCount: 0, failedCount: 0, errors: [] })}
                 onExport={exportStudents}
                 onImported={reloadStudents}
               />
@@ -1101,8 +995,7 @@ export default function AdminUsers() {
               <div className="mt-2 rounded-xl border border-border bg-muted/30 p-4">
                 <p className="text-sm font-semibold text-foreground">Onboarding &amp; access</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Send this {detailUser.role === "parent" ? "parent" : "user"} their login and a new temporary PIN so they can sign in
-                  {detailUser.role === "parent" ? " and enrol their child." : "."}
+                  Send this user their login and a new temporary PIN so they can sign in.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {channels.email && (
@@ -1145,7 +1038,7 @@ export default function AdminUsers() {
                   {canViewAs(detailUser) && (
                     <Button size="sm" variant="outline" onClick={handleViewAsParent} title="Open this account's portal read-only in a new tab, for 30 minutes">
                       <MonitorSmartphone className="h-3.5 w-3.5" />
-                      {detailUser.role === "parent" ? "View as parent" : "View as user"}
+                      View as user
                     </Button>
                   )}
                 </div>
@@ -1203,22 +1096,6 @@ export default function AdminUsers() {
                     <Trash2 className="h-3.5 w-3.5" />
                     Delete Account
                   </Button>
-                  {/* Hard delete is scoped to Parent accounts only — a Teacher/Admin/Sub Admin's
-                      own data (batches, class sessions, payouts) is shared with other families'
-                      records in a way a Parent's own data never is; see UserDeletionService's
-                      own doc comment for the full reasoning. */}
-                  {detailUser.role === "parent" && (
-                    <Button
-                      variant="ghost"
-                      className="text-destructive hover:text-destructive"
-                      disabled={loadingHardDeleteUserPreview}
-                      onClick={() => openHardDeleteUser(detailUser)}
-                      title="Permanently deletes this account and every mapped record — invoices, payments, enrollments, engagement, everything. Logged first, but not recoverable from the UI."
-                    >
-                      {loadingHardDeleteUserPreview ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-                      Delete All Data
-                    </Button>
-                  )}
                 </div>
                 <div className="flex flex-wrap gap-2 sm:justify-end">
                   <Button variant="outline" onClick={() => setDetailUser(null)}>
@@ -1276,21 +1153,6 @@ export default function AdminUsers() {
         confirmLabel={deletingChild ? "Deleting…" : childDeleteNeedsWithdraw ? "Withdraw & Delete" : "Delete Student"}
         destructive
         onConfirm={handleDeleteChild}
-      />
-
-      <ConfirmDialog
-        open={!!hardDeleteUserTarget}
-        onOpenChange={(open) => {
-          if (!open) {
-            setHardDeleteUserTarget(null);
-            setHardDeleteUserPreview(null);
-          }
-        }}
-        title="Permanently delete all of this account's data?"
-        description={hardDeleteUserTarget ? renderHardDeletePreview(hardDeleteUserPreview, `${hardDeleteUserTarget.name}'s account`) : undefined}
-        confirmLabel="Delete All Data"
-        destructive
-        onConfirm={handleHardDeleteUser}
       />
 
       <ConfirmDialog
@@ -1437,9 +1299,9 @@ export default function AdminUsers() {
               </DialogHeader>
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Parent</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Guardian</p>
                   <p className="mt-1 font-medium text-foreground">
-                    {(detailChild as StudentRow).parentName ?? getParentById(detailChild.parentId)?.name ?? "—"}
+                    {(detailChild as StudentRow).guardianName ?? getParentById(detailChild.parentId)?.name ?? "—"}
                   </p>
                 </div>
                 <div>
@@ -1609,8 +1471,8 @@ export default function AdminUsers() {
             <DialogTitle>Add New User</DialogTitle>
             <DialogDescription>
               {apiEnabled()
-                ? "Create a parent, teacher or staff account. Login credentials are emailed automatically."
-                : "Create a parent, teacher or staff account. This is a mock form — no data is persisted."}
+                ? "Create a teacher or staff account. Login credentials are emailed automatically."
+                : "Create a teacher or staff account. This is a mock form — no data is persisted."}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4">

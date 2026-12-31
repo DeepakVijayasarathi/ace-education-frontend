@@ -20,7 +20,7 @@
   "login.rights": "সর্বস্বত্ব সংরক্ষিত।",
   "login.welcome": "আবার স্বাগতম",
   "login.subtitle": "চালিয়ে যেতে আপনার অ্যাকাউন্টে সাইন ইন করুন",
-  "login.emailLabel": "ইমেল বা মোবাইল নম্বর",
+  "login.emailLabel": "শিক্ষার্থী আইডি বা ইমেল",
   "login.pin": "পিন",
   "login.pinDigit": "পিনের অঙ্ক {n} / {total}",
   "login.pinComplete": "পিন সম্পূর্ণ।",
@@ -130,7 +130,7 @@
   "Teacher": "শিক্ষক",
   "Student": "শিক্ষার্থী",
   "Admin": "অ্যাডমিন",
-  "login.emailPlaceholder": "you@example.com বা 98765 43210",
+  "login.emailPlaceholder": "ace-1a2b3c4d বা you@example.com",
   "Learning Games": "শেখার খেলা",
   "WhatsApp Bot": "হোয়াটসঅ্যাপ বট"
 }

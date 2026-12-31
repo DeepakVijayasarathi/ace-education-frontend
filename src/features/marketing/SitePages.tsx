@@ -424,6 +424,12 @@ export function Enroll() {
               Browse courses and pay online
             </Link>
           </p>
+          <p className="mt-2 text-sm">
+            Ready to apply now?{" "}
+            <Link to="/admission/apply" className="font-semibold text-brand-primary underline">
+              Fill out the full enrollment form
+            </Link>
+          </p>
           <ul className="mt-6 flex flex-wrap justify-center gap-2 text-xs font-semibold text-brand-primary">
             {["Certified Trainers", "Live Online Classes", "Students in 70+ Countries"].map((item) => (
               <li key={item} className="rounded-full bg-white px-3 py-1.5 shadow-soft">

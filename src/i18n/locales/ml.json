@@ -20,7 +20,7 @@
   "login.rights": "എല്ലാ അവകാശങ്ങളും നിക്ഷിപ്തം.",
   "login.welcome": "വീണ്ടും സ്വാഗതം",
   "login.subtitle": "തുടരാൻ നിങ്ങളുടെ അക്കൗണ്ടിൽ സൈൻ ഇൻ ചെയ്യുക",
-  "login.emailLabel": "ഇമെയിൽ അല്ലെങ്കിൽ മൊബൈൽ നമ്പർ",
+  "login.emailLabel": "വിദ്യാർത്ഥി ഐഡി അല്ലെങ്കിൽ ഇമെയിൽ",
   "login.pin": "പിൻ",
   "login.pinDigit": "പിൻ അക്കം {n} / {total}",
   "login.pinComplete": "പിൻ പൂർത്തിയായി.",
@@ -130,7 +130,7 @@
   "Teacher": "അധ്യാപകൻ",
   "Student": "വിദ്യാർത്ഥി",
   "Admin": "അഡ്മിൻ",
-  "login.emailPlaceholder": "you@example.com അല്ലെങ്കിൽ 98765 43210",
+  "login.emailPlaceholder": "ace-1a2b3c4d അല്ലെങ്കിൽ you@example.com",
   "Learning Games": "പഠന കളികൾ",
   "WhatsApp Bot": "വാട്സ്ആപ്പ് ബോട്ട്"
 }

@@ -101,7 +101,12 @@ export default {
           subadmin: "#0E9C8C",
           admission: "#8356E7", // kept in sync with ROLE_META.admission.hex in src/lib/roles.ts
           teacher: "#F08A1D",
+          // Kept in sync with ROLE_META.student.hex in src/lib/roles.ts — the one real
+          // student-facing account role, key unchanged from the old "parent" for CSS/class
+          // continuity even though the role itself is now "student".
           parent: "#23A455",
+          // Not a login role — a live-classroom UI mode (JitsiLive's teacher/student chrome
+          // toggle), kept distinct from the account role color above.
           student: "#3B82F6",
           // Was #0D9488 — nearly indistinguishable from subadmin's #0E9C8C (the two read
           // as the same teal side-by-side on PortalSelect/marketing's all-8-roles grid) and

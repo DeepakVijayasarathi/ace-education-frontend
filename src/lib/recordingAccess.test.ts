@@ -15,7 +15,7 @@ describe("canDownloadRecordings", () => {
     expect(canDownloadRecordings("subadmin", "/managementx")).toBe(false);
     expect(canDownloadRecordings("subadmin", null)).toBe(false);
     expect(canDownloadRecordings("teacher", "/teacher")).toBe(false);
-    expect(canDownloadRecordings("parent", "/parent")).toBe(false);
+    expect(canDownloadRecordings("student", "/parent")).toBe(false);
     expect(canDownloadRecordings(null, null)).toBe(false);
   });
 });

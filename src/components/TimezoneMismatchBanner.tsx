@@ -111,7 +111,7 @@ export function TimezoneMismatchBanner() {
     // default for every new account) is switched to the device's own zone automatically, once;
     // saved to the account, so reminder emails follow too. Staff keep the one-click prompt.
     const autoKey = `trn.tzAutoApplied:${zone}`;
-    if ((role === "parent" || role === "student") && zonesAreEquivalent(timeZoneId, "Asia/Kolkata")) {
+    if (role === "student" && zonesAreEquivalent(timeZoneId, "Asia/Kolkata")) {
       let alreadyTried = false;
       try {
         alreadyTried = localStorage.getItem(autoKey) === "1";

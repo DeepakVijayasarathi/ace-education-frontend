@@ -23,10 +23,10 @@ import { getParentDashboard, type ApiParentDashboard } from "@/api/parentPortal"
 import { useApiData } from "@/api/hooks";
 import { AccountSuspendedScreen } from "@/components/AccountSuspendedScreen";
 import { TimezoneMismatchBanner } from "@/components/TimezoneMismatchBanner";
-import type { Role } from "@/types";
+import type { Role, ShellRole } from "@/types";
 
 interface AppShellProps {
-  role: Role;
+  role: ShellRole;
   children: ReactNode;
 }
 
@@ -49,7 +49,9 @@ export function AppShell({ role, children }: AppShellProps) {
     if (typeof window === "undefined") return false;
     return localStorage.getItem(COLLAPSE_KEY) === "1";
   });
-  const meta = ROLE_META[role];
+  // "parent" is a shell/nav preset, not a login role — same account as "student" underneath.
+  const accountRole: Role = role === "parent" ? "student" : role;
+  const meta = ROLE_META[accountRole];
 
   // On <body> rather than a wrapper, so dialogs and menus that portal there are themed too.
   useLayoutEffect(() => {
@@ -127,7 +129,7 @@ export function AppShell({ role, children }: AppShellProps) {
     // here used to permanently strand these accounts — their own genuinely subadmin-
     // scoped screens (My Permissions, Integrations, Audit Log) gate on role="subadmin"
     // and nothing ever wrote that value back for the rest of the session.
-    if (role === "student" || SUBADMIN_PRESET_PORTALS.includes(role)) return;
+    if (role === "student" || role === "parent" || SUBADMIN_PRESET_PORTALS.includes(role)) return;
     setRole(role);
   }, [role, setRole]);
 
@@ -265,8 +267,8 @@ export function AppShell({ role, children }: AppShellProps) {
               FloatingNotes/DoubtChatbot already use (unchanged) — otherwise they'd sit an
               extra 16-32px further left than before. */}
           <div className="pointer-events-none sticky bottom-0 -mr-4 h-[188px] overflow-visible sm:-mr-6 sm:h-[132px] lg:-mr-8">
-            <FloatingNotes role={role} />
-            <DoubtChatbot role={role} />
+            <FloatingNotes role={accountRole} />
+            <DoubtChatbot role={accountRole} />
           </div>
         </main>
       </div>

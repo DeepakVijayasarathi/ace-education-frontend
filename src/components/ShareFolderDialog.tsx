@@ -63,7 +63,7 @@ export function ShareFolderDialog({
         for (const s of students) {
           const existing = byParent.get(s.parentId);
           if (existing) existing.children += `, ${s.name}`;
-          else byParent.set(s.parentId, { id: s.parentId, name: s.parentName ?? "Parent", children: s.name });
+          else byParent.set(s.parentId, { id: s.parentId, name: s.guardianName ?? "Parent", children: s.name });
         }
         // A parent already shared with but no longer in the students list must still show, so they can be removed.
         for (const a of access) {

@@ -22,7 +22,6 @@ import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { InlineAlert } from "@/components/InlineAlert";
-import { MultiChildSwitcher } from "@/components/MultiChildSwitcher";
 import { apiEnabled } from "@/lib/api";
 import { useApiData } from "@/api/hooks";
 import { sessionBelongsToChild } from "@/lib/sessionForChild";
@@ -137,12 +136,6 @@ function StudentHome({ child, familyChildren }: { child: SessionChild; familyChi
   return (
     <div className="font-display">
       <PageHeader eyebrow="My Learning" title={`Hey ${firstName}! 👋`} description="Your classes, books and stars." />
-
-      {familyChildren.length > 1 && (
-        <div className="mb-4">
-          <MultiChildSwitcher />
-        </div>
-      )}
 
       {loadError && (
         <InlineAlert variant="warning" className="mb-4">

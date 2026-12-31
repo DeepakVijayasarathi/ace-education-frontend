@@ -20,7 +20,7 @@
   "login.rights": "सर्व हक्क राखीव.",
   "login.welcome": "पुन्हा स्वागत आहे",
   "login.subtitle": "पुढे जाण्यासाठी तुमच्या खात्यात साइन इन करा",
-  "login.emailLabel": "ईमेल किंवा मोबाइल क्रमांक",
+  "login.emailLabel": "विद्यार्थी आयडी किंवा ईमेल",
   "login.pin": "पिन",
   "login.pinDigit": "पिन अंक {n} / {total}",
   "login.pinComplete": "पिन पूर्ण झाला.",
@@ -130,7 +130,7 @@
   "Teacher": "शिक्षक",
   "Student": "विद्यार्थी",
   "Admin": "प्रशासक",
-  "login.emailPlaceholder": "you@example.com किंवा 98765 43210",
+  "login.emailPlaceholder": "ace-1a2b3c4d किंवा you@example.com",
   "Learning Games": "शैक्षणिक खेळ",
   "WhatsApp Bot": "व्हॉट्सॲप बॉट"
 }

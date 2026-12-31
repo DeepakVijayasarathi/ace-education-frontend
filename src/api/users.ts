@@ -1,7 +1,7 @@
 import { apiFetch, downloadFile } from "@/lib/api";
 import type { AppUser, Child } from "@/types";
 import type { ApiChildSchedulePreference } from "./parentPortal";
-import { toFrontendRole, toFrontendStatus, type ApiRole, type ApiUser, type BulkImportResult, type LoginResponse, type PagedResult } from "./types";
+import { toFrontendRole, toFrontendStatus, type ApiRole, type ApiUser, type ApiUserStatus, type BulkImportResult, type LoginResponse, type PagedResult } from "./types";
 
 /** A students-directory row: the mock Child shape plus resolved parent/course names from the API.
  *  `parentId` stays the child's ParentProfileId (the mock-data convention every other screen
@@ -9,12 +9,21 @@ import { toFrontendRole, toFrontendStatus, type ApiRole, type ApiUser, type Bulk
  *  because the admin Users screen's parents list comes from the Users API and is keyed by that,
  *  not by ParentProfileId; matching a child to its parent row there needs this field. */
 export type StudentRow = Child & {
-  parentName?: string;
+  /** The guardian's name on file — contact info, not a second login. */
+  guardianName?: string;
   courseName?: string;
   rmNotes?: string;
-  /** What the parent filled in from the portal; absent until they have. */
+  /** What the family filled in from the portal; absent until they have. */
   schedulePreference?: ApiChildSchedulePreference;
-  parentUserId?: string;
+  /** The student's own login account id — credential actions (resend, reset PIN, view,
+   *  hard-delete the account) act on this, not on the child record's own id. */
+  studentUserId?: string;
+  /** What the student types to sign in. */
+  loginId?: string;
+  /** The student account's own login status. */
+  status?: AppUser["status"];
+  /** True when a system-issued PIN is stored and an admin can view it. */
+  pinViewable?: boolean;
   /** Sum of this child's Paid invoices. Zero (or undefined, in demo mode) means nothing was
    *  ever collected — deleting them needs no refund warning. */
   paidInvoiceTotal?: number;
@@ -31,16 +40,19 @@ function avatarColorFor(id: string): string {
 
 export interface ApiStudent {
   id: string;
-  parentProfileId: string;
-  parentUserId: string;
+  studentProfileId: string;
+  studentUserId: string;
+  loginId: string;
   fullName: string;
   age: number | null;
   academicLevel: string | null;
-  parentName: string;
+  guardianName: string;
   courseName: string | null;
   rmNotes: string | null;
   schedulePreference: ApiChildSchedulePreference | null;
   isActive: boolean;
+  status: ApiUserStatus;
+  pinViewable: boolean;
   paidInvoiceTotal: number;
 }
 
@@ -72,8 +84,9 @@ export async function listStudents(): Promise<StudentRow[]> {
   const students = await apiFetch<ApiStudent[]>("/api/users/students");
   return students.map((s) => ({
     id: s.id,
-    parentId: s.parentProfileId,
-    parentUserId: s.parentUserId,
+    parentId: s.studentProfileId,
+    studentUserId: s.studentUserId,
+    loginId: s.loginId,
     name: s.fullName,
     age: s.age ?? 0,
     grade: s.academicLevel ?? "",
@@ -85,11 +98,13 @@ export async function listStudents(): Promise<StudentRow[]> {
     attendancePercent: 0,
     feeStatus: "paid",
     enrollmentComplete: s.isActive,
-    parentName: s.parentName,
+    guardianName: s.guardianName,
     courseName: s.courseName ?? undefined,
     rmNotes: s.rmNotes ?? undefined,
     schedulePreference: s.schedulePreference ?? undefined,
     paidInvoiceTotal: s.paidInvoiceTotal,
+    status: toFrontendStatus(s.status),
+    pinViewable: s.pinViewable,
   }));
 }
 
@@ -271,13 +286,13 @@ export async function createUser(request: {
   });
 }
 
-/** Bulk-create Parent or Teacher accounts from a .csv/.xlsx. Columns: Email, FirstName,
+/** Bulk-create Teacher accounts from a .csv/.xlsx. Columns: Email, FirstName,
  *  LastName, Phone, DepartmentName (Teacher rows only). Set suppressWelcomeEmail for a data
  *  migration, so imported accounts don't each get a welcome-credentials email; use "Resend
  *  credentials" later, whenever the school is ready to onboard them for real. */
 export async function bulkImportUsers(
   file: File,
-  role: "Parent" | "Teacher",
+  role: "Teacher",
   suppressWelcomeEmail = false,
 ): Promise<BulkImportResult> {
   const form = new FormData();
@@ -287,16 +302,8 @@ export async function bulkImportUsers(
   return apiFetch<BulkImportResult>("/api/users/bulk-import", { method: "POST", body: form });
 }
 
-export async function exportUsers(role: "Parent" | "Teacher"): Promise<void> {
+export async function exportUsers(role: "Teacher"): Promise<void> {
   await downloadFile(`/api/users/export?role=${role}`, `${role.toLowerCase()}s.csv`);
-}
-
-/** Bulk-create Students (Child records) from a .csv/.xlsx. Each row's ParentEmail must match
- *  an existing Parent account. Columns: ParentEmail, StudentFullName, DateOfBirth (YYYY-MM-DD, optional), AcademicLevel (optional). */
-export async function bulkImportStudents(file: File): Promise<BulkImportResult> {
-  const form = new FormData();
-  form.set("file", file);
-  return apiFetch<BulkImportResult>("/api/users/students/bulk-import", { method: "POST", body: form });
 }
 
 export async function exportStudents(): Promise<void> {

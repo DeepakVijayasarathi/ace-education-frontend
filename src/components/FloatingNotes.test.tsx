@@ -26,7 +26,7 @@ describe("FloatingNotes when the server fails", () => {
       if (failing) throw new Error("Failed to fetch");
       return path === "/api/notes" ? [note] : note;
     });
-    render(<FloatingNotes role="parent" />);
+    render(<FloatingNotes role="student" />);
     fireEvent.click(await screen.findByRole("button", { name: "Open my notes" }));
     expect(await screen.findByText(/Couldn't load your notes/)).toBeInTheDocument();
 

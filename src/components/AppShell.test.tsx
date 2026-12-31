@@ -60,22 +60,4 @@ describe("AppShell role sync", () => {
 
     expect(screen.getByTestId("role-probe").textContent).toBe("teacher");
   });
-
-  it("leaves the Student View's parent role untouched (pre-existing carve-out)", () => {
-    localStorage.setItem("trn.role", "parent");
-    localStorage.setItem("trn.homePath", "/parent");
-
-    render(
-      <MemoryRouter>
-        <SessionProvider>
-          <RoleProbe />
-          <AppShell role="student">
-            <div />
-          </AppShell>
-        </SessionProvider>
-      </MemoryRouter>
-    );
-
-    expect(screen.getByTestId("role-probe").textContent).toBe("parent");
-  });
 });

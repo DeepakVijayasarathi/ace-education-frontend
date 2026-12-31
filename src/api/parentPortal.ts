@@ -36,15 +36,20 @@ export interface ApiParentDashboard {
 
 export interface ApiEnrollmentForm {
   id: string;
-  parentProfileId: string;
+  studentProfileId: string | null;
   parentName: string;
-  parentEmail: string;
+  parentEmail: string | null;
   parentPhone?: string | null;
   childId: string | null;
   formDataJson: string;
   status: "Pending" | "Submitted" | "Approved" | "Rejected";
   submittedAtUtc: string | null;
   reviewedAtUtc: string | null;
+  /** Set only on the approval that created the login: the ID the family signs in with. */
+  studentLoginId?: string | null;
+  /** null when no channel was chosen. */
+  credentialsSent?: boolean | null;
+  credentialsError?: string | null;
 }
 
 export async function getParentDashboard(): Promise<ApiParentDashboard> {
@@ -168,20 +173,20 @@ export async function getPaymentMethods(): Promise<ApiPaymentMethod[]> {
   return apiFetch<ApiPaymentMethod[]>("/api/parent-portal/payment-methods");
 }
 
-/** Mandatory first-login enrollment form (answers as a JSON document). */
 /**
- * childId: filling in details for a child who already exists (no new child is created on approval).
- * formId: the rejected submission being corrected, so exactly that one is resubmitted.
+ * Public, unauthenticated enrollment submission — there is no login yet; the student's own
+ * account is created only once admission approves this (answers travel as a JSON document).
+ * formId: a rejected submission being corrected, so exactly that one is resubmitted.
  */
-export async function submitEnrollmentForm(formData: Record<string, unknown>, childId?: string, formId?: string): Promise<ApiEnrollmentForm> {
+export async function submitPublicEnrollmentForm(
+  formData: Record<string, unknown>,
+  guardian: { guardianName: string; guardianEmail?: string; guardianPhone?: string },
+  formId?: string
+): Promise<ApiEnrollmentForm> {
   return apiFetch<ApiEnrollmentForm>("/api/enrollment-forms", {
     method: "POST",
-    body: JSON.stringify({ formDataJson: JSON.stringify(formData), childId, formId }),
+    body: JSON.stringify({ formDataJson: JSON.stringify(formData), ...guardian, formId }),
   });
-}
-
-export async function listMyEnrollmentForms(): Promise<ApiEnrollmentForm[]> {
-  return apiFetch<ApiEnrollmentForm[]>("/api/enrollment-forms/mine");
 }
 
 // Admin review side
@@ -327,10 +332,14 @@ export async function saveChildSchedulePreference(
 }
 
 /** Admin edits the submitted answers before approval. */
-export async function updateEnrollmentForm(id: string, formData: Record<string, unknown>): Promise<ApiEnrollmentForm> {
+export async function updateEnrollmentForm(
+  id: string,
+  formData: Record<string, unknown>,
+  guardian: { guardianName?: string; guardianEmail?: string; guardianPhone?: string }
+): Promise<ApiEnrollmentForm> {
   return apiFetch<ApiEnrollmentForm>(`/api/enrollment-forms/${id}`, {
     method: "PUT",
-    body: JSON.stringify({ formDataJson: JSON.stringify(formData) }),
+    body: JSON.stringify({ formDataJson: JSON.stringify(formData), ...guardian }),
   });
 }
 
@@ -345,6 +354,8 @@ export async function reviewEnrollmentForm(
     packagePlanId?: string;
     /** Places the child on this batch's roster at approval. */
     batchId?: string;
+    /** Sends the new student's ID and PIN this way; omitted = nothing is sent yet. */
+    credentialChannel?: "Email" | "WhatsApp";
   }
 ): Promise<ApiEnrollmentForm> {
   return apiFetch<ApiEnrollmentForm>(`/api/enrollment-forms/${id}/review`, {

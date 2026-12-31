@@ -20,7 +20,7 @@
   "login.rights": "సర్వ హక్కులు ప్రత్యేకించబడినవి.",
   "login.welcome": "తిరిగి స్వాగతం",
   "login.subtitle": "కొనసాగడానికి మీ ఖాతాలోకి సైన్ ఇన్ చేయండి",
-  "login.emailLabel": "ఇమెయిల్ లేదా మొబైల్ నంబర్",
+  "login.emailLabel": "విద్యార్థి ఐడి లేదా ఇమెయిల్",
   "login.pin": "పిన్",
   "login.pinDigit": "పిన్ అంకె {n} / {total}",
   "login.pinComplete": "పిన్ పూర్తయింది.",
@@ -130,7 +130,7 @@
   "Teacher": "ఉపాధ్యాయులు",
   "Student": "విద్యార్థి",
   "Admin": "నిర్వాహకుడు",
-  "login.emailPlaceholder": "you@example.com లేదా 98765 43210",
+  "login.emailPlaceholder": "ace-1a2b3c4d లేదా you@example.com",
   "Learning Games": "అభ్యాస ఆటలు",
   "WhatsApp Bot": "వాట్సాప్ బాట్"
 }

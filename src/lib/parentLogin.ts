@@ -14,6 +14,11 @@ export function realEmail(email: string | null | undefined): string {
   return isNoEmail(email) ? "" : email!.trim();
 }
 
+/** What the account holder types to sign in: a generated Student ID without its internal domain, or a real email. */
+export function displayLoginId(email: string): string {
+  return isNoEmail(email) ? email.trim().split("@")[0] : email.trim();
+}
+
 /** For display: the email, or a plain note that this parent is on WhatsApp only. */
 export function displayEmail(email: string | null | undefined): string {
   return isNoEmail(email) ? "No email (WhatsApp)" : email!.trim();

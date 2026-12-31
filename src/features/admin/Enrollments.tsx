@@ -38,7 +38,7 @@ import { formatCurrency, formatDate, getInitials } from "@/lib/utils";
 
 /** Mock Child rows and live enrollment-form rows share one table shape. The optional fields
  * beyond parentName/parentPhone/formJson/dob mirror every other answer the parent enrollment
- * form (features/parent/Enrollment.tsx) collects, so the Edit dialog below can correct any of
+ * form (features/public/Enrollment.tsx) collects, so the Edit dialog below can correct any of
  * it, not just name/DOB/grade/course. */
 type EnrollmentRow = Child & {
   /** IANA zone the parent chose the day times in (their saved details); unset = India time. */
@@ -70,7 +70,7 @@ type EnrollmentRow = Child & {
   notes?: string;
 };
 
-// Same set the parent enrollment form offers (features/parent/Enrollment.tsx) — the Edit
+// Same set the parent enrollment form offers (features/public/Enrollment.tsx) — the Edit
 // dialog corrects into the exact same value space the parent picked from.
 const EDIT_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
@@ -99,7 +99,7 @@ function toEnrollmentRow(form: ApiEnrollmentForm): EnrollmentRow {
   const str = (key: string): string | undefined => (typeof answers[key] === "string" ? (answers[key] as string) : undefined);
   return {
     id: form.id,
-    parentId: form.parentProfileId,
+    parentId: form.studentProfileId ?? "",
     parentName: form.parentName,
     parentPhone: str("parentPhone")?.trim() || form.parentPhone || undefined,
     name: typeof answers.childName === "string" && answers.childName ? answers.childName : "(child name pending)",
@@ -122,7 +122,7 @@ function toEnrollmentRow(form: ApiEnrollmentForm): EnrollmentRow {
     schoolName: str("schoolName"),
     priorExperience: str("priorExperience"),
     relationship: str("relationship"),
-    parentEmail: str("parentEmail"),
+    parentEmail: str("parentEmail")?.trim() || form.parentEmail || undefined,
     emergencyContactName: str("emergencyContactName"),
     emergencyContactPhone: str("emergencyContactPhone"),
     address: str("address"),
@@ -204,6 +204,7 @@ export default function AdminEnrollments() {
     [allBatches]
   );
   const [approveBatchId, setApproveBatchId] = useState<string>("");
+  const [approveChannel, setApproveChannel] = useState<"Email" | "WhatsApp" | "">("");
 
   function openDetail(row: EnrollmentRow) {
     // Pre-select the plan when the child's course-of-interest has exactly one —
@@ -214,6 +215,7 @@ export default function AdminEnrollments() {
     // child's course-of-interest.
     const batchMatches = openBatches.filter((b) => b.courseId === row.courseId);
     setApproveBatchId(batchMatches.length === 1 ? batchMatches[0].id : "");
+    setApproveChannel(row.parentEmail ? "Email" : row.parentPhone ? "WhatsApp" : "");
     setApproveError(null);
     setDetail(row);
   }
@@ -295,7 +297,11 @@ export default function AdminEnrollments() {
     setSaving(true);
     setEditError(null);
     try {
-      await updateEnrollmentForm(editRow.id, answers);
+      await updateEnrollmentForm(editRow.id, answers, {
+        guardianName: editParentName.trim() || undefined,
+        guardianEmail: editParentEmail.trim() || undefined,
+        guardianPhone: editParentPhone.trim() || undefined,
+      });
       setBanner(`"${editName.trim() || "Enrollment"}" updated.`);
       setEditRow(null);
       setDetail(null);
@@ -313,13 +319,14 @@ export default function AdminEnrollments() {
       setApproving(true);
       setApproveError(null);
       try {
-        await reviewEnrollmentForm(row.id, {
+        const approved = await reviewEnrollmentForm(row.id, {
           approve: true,
           childFirstName: parts[0],
           childLastName: parts.slice(1).join(" ") || undefined,
           childDateOfBirth: row.dob,
           packagePlanId: approvePlanId || undefined,
           batchId: approveBatchId || undefined,
+          credentialChannel: approveChannel || undefined,
         });
         const plan = activePlans.find((p) => p.id === approvePlanId);
         const batch = openBatches.find((b) => b.id === approveBatchId);
@@ -327,7 +334,14 @@ export default function AdminEnrollments() {
           ? `billing started on ${plan.name} (${formatCurrency(plan.price)}); the first invoice is on its way to the parent`
           : "no billing plan assigned yet — set one from Packages & Subscriptions when ready";
         const batchMsg = batch ? `placed in ${batch.name}` : "not yet placed in a batch — assign one from Batches when ready";
-        setBanner(`"${row.name}" approved — ${batchMsg}; ${billingMsg}.`);
+        const loginMsg = !approved.studentLoginId
+          ? ""
+          : approved.credentialsSent
+            ? ` Student ID ${approved.studentLoginId} and PIN sent by ${approveChannel}.`
+            : approved.credentialsError
+              ? ` Student ID ${approved.studentLoginId} was created, but the login was NOT sent: ${approved.credentialsError} Resend it from Users → Students.`
+              : ` Student ID ${approved.studentLoginId} was created. Send the login from Users → Students when ready.`;
+        setBanner(`"${row.name}" approved — ${batchMsg}; ${billingMsg}.${loginMsg}`);
         reload();
         setDetail(null);
       } catch (e) {
@@ -635,6 +649,23 @@ export default function AdminEnrollments() {
                   <p className="text-xs text-muted-foreground">
                     Places the child on this batch's roster the moment you approve.
                   </p>
+                </div>
+              )}
+
+              {!isComplete(detail) && apiEnabled() && (
+                <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-muted/40 p-4">
+                  <Label htmlFor="approve-channel-select">Send student login by</Label>
+                  <Select value={approveChannel || "__none"} onValueChange={(v) => setApproveChannel(v === "__none" ? "" : (v as "Email" | "WhatsApp"))}>
+                    <SelectTrigger id="approve-channel-select">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {detail.parentEmail && <SelectItem value="Email">Email ({detail.parentEmail})</SelectItem>}
+                      {detail.parentPhone && <SelectItem value="WhatsApp">WhatsApp ({detail.parentPhone})</SelectItem>}
+                      <SelectItem value="__none">Don't send now</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">Approving creates the student's own login: a Student ID and PIN.</p>
                 </div>
               )}
 

@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { AlertTriangle, PlayCircle, Video } from "lucide-react";
+import { PlayCircle, Video } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorState } from "@/components/ErrorState";
-import { MultiChildSwitcher } from "@/components/MultiChildSwitcher";
 import { EmptyState } from "@/components/EmptyState";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -32,7 +30,7 @@ interface RecordingEntry {
 }
 
 export default function ParentRecordings() {
-  const { activeChildId, enrolledChildIds, children: sessionChildren, userName } = useSession();
+  const { activeChildId, children: sessionChildren, userName } = useSession();
   const usingApi = apiEnabled();
   const mockChild = getChildById(activeChildId);
   const sessionChild = sessionChildren.find((c) => c.id === activeChildId) ?? sessionChildren[0];
@@ -51,8 +49,6 @@ export default function ParentRecordings() {
           : undefined,
     [usingApi, sessionChild, mockChild]
   );
-  const isEnrolled = usingApi ? (sessionChild?.enrollmentComplete ?? false) : mockChild ? enrolledChildIds.includes(mockChild.id) : false;
-
   const [entries, setEntries] = useState<RecordingEntry[]>([]);
   const [loading, setLoading] = useState(usingApi);
   const [error, setError] = useState<string | null>(null);
@@ -126,21 +122,6 @@ export default function ParentRecordings() {
   return (
     <div>
       <PageHeader eyebrow="Learning" title="Recordings" description="Every class recording your child can still watch — available for 15 days after class." />
-      <MultiChildSwitcher />
-
-      {child && !isEnrolled && (
-        <Card className="mt-4 border-warning/40 bg-warning/5 p-4">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning-foreground" />
-            <p className="text-sm text-foreground">
-              Recordings unlock once {child.name.split(" ")[0]}'s enrollment is complete.{" "}
-              <Link to={`/parent/enrollment?childId=${child.id}`} className="font-semibold text-primary hover:underline">
-                Finish enrollment →
-              </Link>
-            </p>
-          </div>
-        </Card>
-      )}
 
       {!child ? (
         <NoChild icon={Video} />

@@ -17,8 +17,8 @@ export default function ForgotPin() {
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // A mobile number (no "@") goes to the team for WhatsApp-only parents with no email.
-  const isPhone = !email.includes("@") && email.replace(/\D/g, "").length >= 7;
+  // A Student ID (no "@") has no inbox of its own, so the request goes to the team.
+  const isStudentId = !email.includes("@");
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -59,13 +59,13 @@ export default function ForgotPin() {
               <CheckCircle2 className="h-6 w-6" />
             </span>
             <h2 className="text-2xl text-foreground">
-              {isPhone ? "Request sent" : "Check your email"}
+              {isStudentId ? "Request sent" : "Check your email"}
             </h2>
             <p className="mt-1.5 text-sm text-muted-foreground">
-              {isPhone ? (
+              {isStudentId ? (
                 <>
-                  You'll get a new PIN for <strong className="text-foreground">{email.trim()}</strong>: by email if your
-                  account has one, otherwise our team will send it to you on WhatsApp shortly.
+                  You'll get a new PIN for <strong className="text-foreground">{email.trim()}</strong>: our team
+                  will send it to your parent or guardian shortly.
                 </>
               ) : (
                 <>
@@ -84,12 +84,12 @@ export default function ForgotPin() {
               Forgot your PIN?
             </h2>
             <p className="mt-1.5 text-sm text-muted-foreground">
-              Enter the email or mobile number you log in with and we'll help you set a new PIN.
+              Enter the Student ID or email you log in with and we'll help you set a new PIN.
             </p>
             <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-3 text-left">
               <div className="grid gap-1.5">
                 <Label htmlFor="forgot-email" className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                  Email or mobile number
+                  Student ID or email
                 </Label>
                 <div className="relative">
                   <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-violet-500" />
@@ -100,7 +100,7 @@ export default function ForgotPin() {
                     required
                     autoFocus
                     className="h-11 pl-9"
-                    placeholder="you@example.com or 98765 43210"
+                    placeholder="ace-1a2b3c4d or you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />

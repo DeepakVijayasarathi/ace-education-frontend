@@ -701,7 +701,7 @@ export default function SubAdminPackages() {
                   {students.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
                       {s.name}
-                      {s.parentName ? ` — ${s.parentName}` : ""}
+                      {s.guardianName ? ` — ${s.guardianName}` : ""}
                     </SelectItem>
                   ))}
                 </SelectContent>

@@ -16,7 +16,7 @@ export interface DeletionRequest extends MyDeletionRequest {
   reason: string | null;
   /** Null when no parent or teacher account is behind the request. */
   accountName: string | null;
-  accountRole: "Parent" | "Teacher" | null;
+  accountRole: "Student" | "Teacher" | null;
 }
 
 export interface DeletionPreview {

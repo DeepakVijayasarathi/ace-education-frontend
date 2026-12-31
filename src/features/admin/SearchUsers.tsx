@@ -100,7 +100,7 @@ export default function SearchUsers() {
     if (debounced.length < MIN_QUERY_LENGTH) return [];
     const q = debounced.toLowerCase();
     return allStudents.filter(
-      (s) => s.name.toLowerCase().includes(q) || (s.parentName ?? "").toLowerCase().includes(q)
+      (s) => s.name.toLowerCase().includes(q) || (s.guardianName ?? "").toLowerCase().includes(q)
     );
   }, [allStudents, debounced]);
 
@@ -229,7 +229,7 @@ export default function SearchUsers() {
                           </div>
                         </TableCell>
                         <TableCell className="text-muted-foreground">{s.grade || "—"}</TableCell>
-                        <TableCell className="text-muted-foreground">{s.parentName ?? "—"}</TableCell>
+                        <TableCell className="text-muted-foreground">{s.guardianName ?? "—"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

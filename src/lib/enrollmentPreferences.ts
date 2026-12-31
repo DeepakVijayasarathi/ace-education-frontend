@@ -50,8 +50,8 @@ export function preferenceFields(p: ApiChildSchedulePreference): PreferenceField
 export function formForStudent(s: StudentRow): ApiEnrollmentForm {
   return {
     id: `child-${s.id}`,
-    parentProfileId: s.parentId,
-    parentName: s.parentName ?? "",
+    studentProfileId: s.parentId,
+    parentName: s.guardianName ?? "",
     parentEmail: "",
     childId: s.id,
     formDataJson: JSON.stringify({ childName: s.name }),

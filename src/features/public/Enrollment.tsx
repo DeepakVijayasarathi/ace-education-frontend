@@ -1,30 +1,22 @@
-import { cloneElement, isValidElement, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Loader2, UserRound } from "lucide-react";
+import { cloneElement, isValidElement, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Loader2 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { EmptyState } from "@/components/EmptyState";
-import { ErrorState } from "@/components/ErrorState";
-import { InlineAlert } from "@/components/InlineAlert";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useSession } from "@/state/session";
-import { getChildById } from "@/data/children";
 import { COURSES } from "@/data/courses";
 import { cn } from "@/lib/utils";
 import { apiEnabled, userMessage } from "@/lib/api";
 import { useBrand } from "@/lib/branding";
 import { useApiData } from "@/api/hooks";
 import { listCourseOptions } from "@/api/courses";
-import { listMyEnrollmentForms, submitEnrollmentForm, type ApiEnrollmentForm } from "@/api/parentPortal";
-import { getMyAccount } from "@/api/account";
-import { realEmail } from "@/lib/parentLogin";
+import { submitPublicEnrollmentForm } from "@/api/parentPortal";
 import {
   DAYS_PER_WEEK_OPTIONS,
   GROUP_SLOTS_PER_DAY,
@@ -37,7 +29,6 @@ import {
 } from "@/lib/schedulePreference";
 import { getUserTimeZone } from "@/lib/datetime";
 import { isAcademyClock, zoneCity } from "@/lib/familyTime";
-import { fillFromAnswers, parseAnswers, resubmitPath } from "./enrollmentPrefill";
 
 const STEPS = ["Student Details", "Parent & Contact", "Course & Consent"] as const;
 
@@ -49,7 +40,7 @@ function phoneDigits(value: string): string {
 
 /** 10 local digits, or up to 13 with a country code (e.g. +91 98765 43210). */
 function phoneError(value: string, label: string): string | undefined {
-  if (!value.trim()) return `${label} is required.`;
+  if (!value.trim()) return undefined;
   if (/[^\d\s()+-]/.test(value.trim())) return `${label} can only contain digits, spaces, + ( ) -.`;
   const digits = phoneDigits(value);
   if (digits.length < 10 || digits.length > 13) return `Enter a valid ${label.toLowerCase()} (10 digits, or up to 13 with country code).`;
@@ -64,18 +55,18 @@ interface EnrollmentForm {
   gender: string;
   schoolName: string;
   priorExperience: string;
-  // Parent & contact
-  parentName: string;
+  // Guardian & contact
+  guardianName: string;
   relationship: string;
-  parentPhone: string;
-  parentEmail: string;
+  guardianPhone: string;
+  guardianEmail: string;
   emergencyContactName: string;
   emergencyContactPhone: string;
   address: string;
   // Course & consent
   courseInterest: string;
   batchType: "group" | "individual" | "";
-  /** How many days a week (1-7); the parent then picks exactly that many days and a time for each. */
+  /** How many days a week (1-7); the family then picks exactly that many days and a time for each. */
   daysPerWeek: number | null;
   preferredDays: string[];
   /** Preferred start time per chosen day, e.g. { Mon: "16:00" }. */
@@ -89,148 +80,58 @@ interface EnrollmentForm {
   consent: boolean;
 }
 
-export default function ParentEnrollment() {
+function buildInitialForm(): EnrollmentForm {
+  return {
+    childName: "",
+    dob: "",
+    grade: "",
+    gender: "",
+    schoolName: "",
+    priorExperience: "",
+    guardianName: "",
+    relationship: "",
+    guardianPhone: "",
+    guardianEmail: "",
+    emergencyContactName: "",
+    emergencyContactPhone: "",
+    address: "",
+    courseInterest: "",
+    batchType: "",
+    daysPerWeek: null,
+    preferredDays: [],
+    dayTimes: {},
+    preferredTime: "",
+    startDate: "",
+    allergies: "",
+    notes: "",
+    consent: false,
+  };
+}
+
+/**
+ * Public, no-login enrollment form: any prospective family can fill this in. Admission reviews
+ * every submission and approving it is what creates the student's own account — there's nothing
+ * to sign in to beforehand. A rejected submission can be corrected by resubmitting with the same
+ * `formId` (handed back in the original submit response, or shared by admission when asking for
+ * corrections) — see EnrollmentService.ResubmitAsync on the backend.
+ */
+export default function PublicEnrollment() {
   const { toast } = useToast();
   const brand = useBrand();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { activeChildId, setActiveChildId, markEnrollmentComplete, userName, children: sessionChildren, childrenLoading, childrenError, reloadChildren } =
-    useSession();
   const usingApi = apiEnabled();
+  const formId = params.get("formId") || undefined;
 
-  const formId = params.get("formId");
-  const {
-    data: myForms,
-    loading: formsLoading,
-    error: formsError,
-    reload: reloadForms,
-  } = useApiData<ApiEnrollmentForm[]>(() => listMyEnrollmentForms(), []);
-  // "Edit & resubmit": only a submission the centre sent back can be edited here.
-  const editForm = usingApi && formId ? myForms.find((f) => f.id === formId && f.status === "Rejected") : undefined;
-
-  // In API mode a child is involved only when the link names one (the dashboard's "finish
-  // enrollment" and "Edit & resubmit" links). Falling back to the selected child turned
-  // "Add a child" into a second request for the first child.
-  const requestedChildId = params.get("childId") || editForm?.childId || "";
-  const childId = usingApi ? requestedChildId : requestedChildId || activeChildId;
-  const mockChild = usingApi ? undefined : getChildById(childId);
-  const sessionChild = usingApi && childId ? sessionChildren.find((c) => c.id === childId) : undefined;
-  const child = usingApi
-    ? sessionChild
-      ? { id: sessionChild.id, name: sessionChild.name, grade: "", courseId: "" }
-      : undefined
-    : mockChild
-      ? { id: mockChild.id, name: mockChild.name, grade: mockChild.grade, courseId: mockChild.courseId }
-      : undefined;
-  const childFirstName = child?.name.split(" ")[0];
-  // Preferred times are picked on the family's own clock (class hours shown converted for families
-  // abroad) and the zone travels with the answers so staff can read them in India time.
-  const parentZone = getUserTimeZone();
-  // Set when the answers belong to a child who already exists, so no new child is created.
-  const existingChildId = sessionChild?.id ?? null;
-  // The API reuses a sent-back new-child request for the next new-child submission.
-  const sentBackForm = usingApi && !childId && !formId ? myForms.find((f) => f.status === "Rejected" && !f.childId) : undefined;
+  const familyZone = getUserTimeZone();
 
   const [step, setStep] = useState(0);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [form, setForm] = useState<EnrollmentForm>(buildInitialForm);
 
-  // Parent/contact fields carry over between children on the same account (same
-  // parent, same address); everything else is this specific child's own answers and
-  // must start blank for each one.
-  function buildInitialForm(prev?: EnrollmentForm): EnrollmentForm {
-    return {
-      childName: child?.name ?? "",
-      dob: "",
-      grade: child?.grade ?? "",
-      gender: "",
-      schoolName: "",
-      priorExperience: "",
-      parentName: prev?.parentName || (userName !== "Guest" ? userName : ""),
-      relationship: prev?.relationship ?? "",
-      parentPhone: prev?.parentPhone ?? "",
-      parentEmail: prev?.parentEmail ?? "",
-      emergencyContactName: prev?.emergencyContactName ?? "",
-      emergencyContactPhone: prev?.emergencyContactPhone ?? "",
-      address: prev?.address ?? "",
-      courseInterest: child?.courseId ?? "",
-      batchType: "",
-      daysPerWeek: null,
-      preferredDays: [],
-      dayTimes: {},
-      preferredTime: "",
-      startDate: "",
-      allergies: "",
-      notes: "",
-      consent: false,
-    };
-  }
-
-  const [form, setForm] = useState<EnrollmentForm>(() => buildInitialForm());
-
-  // The same route instance is reused when the link changes to another child or submission,
-  // so the previous one's answers have to be cleared here.
-  const source = `${usingApi ? params.get("childId") ?? "" : childId}|${formId ?? ""}`;
-  const previousSourceRef = useRef(source);
-  const filledFormRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (previousSourceRef.current === source) return;
-    previousSourceRef.current = source;
-    filledFormRef.current = null;
-    setForm((prev) => buildInitialForm(prev));
-    setStep(0);
-    setErrors({});
-    setError(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [source]);
-
-  // The child list can arrive after this page opened.
-  const loadedChildName = child?.name;
-  useEffect(() => {
-    if (loadedChildName) setForm((f) => (f.childName ? f : { ...f, childName: loadedChildName }));
-  }, [loadedChildName]);
-
-  useEffect(() => {
-    if (!editForm || filledFormRef.current === editForm.id) return;
-    filledFormRef.current = editForm.id;
-    setForm((f) => fillFromAnswers(f, parseAnswers(editForm.formDataJson), parentZone));
-  }, [editForm, parentZone]);
-
-  useEffect(() => {
-    if (!submitted) return;
-    const t = setTimeout(() => navigate("/parent"), 1800);
-    return () => clearTimeout(t);
-  }, [submitted, navigate]);
-
-  // Parent / guardian name, contact number and email come from the signed-in
-  // parent's own account — filled automatically, still editable. Only blank
-  // fields are filled so nothing a parent already typed gets overwritten.
-  useEffect(() => {
-    if (!usingApi) return;
-    let cancelled = false;
-    getMyAccount()
-      .then((account) => {
-        if (cancelled) return;
-        setForm((f) => ({
-          ...f,
-          parentName: f.parentName || account.fullName,
-          parentPhone: f.parentPhone || account.phone || "",
-          // A parent who signs in with their mobile number has no real email to prefill.
-          parentEmail: f.parentEmail || realEmail(account.email),
-        }));
-      })
-      .catch(() => {
-        /* form still works, just without prefill */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [usingApi]);
-
-  // Real course catalogue in API mode; the mock list is demo-only. Each option also carries
-  // its own group/individual type (when known) so picking a course can default the new
-  // "Batch type" field below instead of leaving it for the parent to guess blind.
+  // Real course catalogue in API mode; the mock list is demo-only.
   const { data: apiCourseOptions } = useApiData(() => listCourseOptions(), []);
   const courseOptions = useMemo(
     () =>
@@ -244,22 +145,13 @@ export default function ParentEnrollment() {
     [usingApi, apiCourseOptions]
   );
 
-  // A resubmitted form can name a course that is no longer offered; the parent has to pick again.
-  const courseGone = usingApi && apiCourseOptions.length > 0 && !!form.courseInterest && !apiCourseOptions.some((c) => c.id === form.courseInterest);
-  useEffect(() => {
-    if (courseGone) setForm((f) => ({ ...f, courseInterest: "" }));
-  }, [courseGone]);
-
-  // A group batch asks for a first and a second slot on each chosen day, so the team has a
-  // fallback when the first isn't free; an individual batch keeps one.
   const slotsPerDay = form.batchType === "group" ? GROUP_SLOTS_PER_DAY : 1;
 
-  type FieldErrors = Partial<Record<keyof EnrollmentForm | "schedule", string>>;
+  type FieldErrors = Partial<Record<keyof EnrollmentForm | "schedule" | "guardianContact", string>>;
   const [errors, setErrors] = useState<FieldErrors>({});
 
   function update<K extends keyof EnrollmentForm>(key: K, value: EnrollmentForm[K]) {
     setForm((f) => ({ ...f, [key]: value }));
-    // A field's error clears the moment the parent edits it.
     setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
   }
 
@@ -279,16 +171,18 @@ export default function ParentEnrollment() {
       if (!form.grade.trim()) next.grade = "Grade / class is required.";
       if (!form.schoolName.trim()) next.schoolName = "Current school is required.";
     } else if (target === 1) {
-      if (form.parentName.trim().length < 2) next.parentName = "Parent / guardian name is required.";
+      if (form.guardianName.trim().length < 2) next.guardianName = "Parent / guardian name is required.";
       if (!form.relationship) next.relationship = "Select your relationship to the student.";
-      const parentPhoneError = phoneError(form.parentPhone, "Contact number");
-      if (parentPhoneError) next.parentPhone = parentPhoneError;
-      // Optional: WhatsApp-only parents have none (they sign in with their mobile number).
-      if (form.parentEmail.trim() && !EMAIL_RE.test(form.parentEmail.trim())) next.parentEmail = "Enter a valid email address.";
+      const guardianPhoneError = phoneError(form.guardianPhone, "Contact number");
+      if (guardianPhoneError) next.guardianPhone = guardianPhoneError;
+      if (form.guardianEmail.trim() && !EMAIL_RE.test(form.guardianEmail.trim())) next.guardianEmail = "Enter a valid email address.";
+      if (!form.guardianPhone.trim() && !form.guardianEmail.trim())
+        next.guardianContact = "Give an email or a mobile number so we can reach you.";
       if (form.emergencyContactName.trim().length < 2) next.emergencyContactName = "Emergency contact name is required.";
       const emergencyPhoneError = phoneError(form.emergencyContactPhone, "Emergency contact number");
-      if (emergencyPhoneError) next.emergencyContactPhone = emergencyPhoneError;
-      else if (!parentPhoneError && phoneDigits(form.emergencyContactPhone) === phoneDigits(form.parentPhone))
+      if (!form.emergencyContactPhone.trim()) next.emergencyContactPhone = "Emergency contact number is required.";
+      else if (emergencyPhoneError) next.emergencyContactPhone = emergencyPhoneError;
+      else if (phoneDigits(form.emergencyContactPhone) === phoneDigits(form.guardianPhone) && form.guardianPhone.trim())
         next.emergencyContactPhone = "The emergency contact should be a different number from your own.";
       if (form.address.trim().length > 0 && form.address.trim().length < 10)
         next.address = "Enter the full home address (street, city, PIN), or leave it blank.";
@@ -309,9 +203,6 @@ export default function ParentEnrollment() {
     return next;
   }
 
-  // Defaults "Batch type" from the chosen course's own format the first time a course is
-  // picked, but never overwrites a choice the parent already made explicitly (e.g. going
-  // back and picking a different course after already answering this).
   function pickCourse(courseId: string) {
     const matched = courseOptions.find((c) => c.id === courseId);
     setForm((f) => ({
@@ -331,7 +222,6 @@ export default function ParentEnrollment() {
 
   function setDaysPerWeek(count: number) {
     setForm((f) => {
-      // Lowering the count trims the surplus days (the latest picks first) and their times.
       const days = f.preferredDays.slice(0, count);
       const dayTimes = Object.fromEntries(Object.entries(f.dayTimes).filter(([d]) => days.includes(d)));
       return { ...f, daysPerWeek: count, preferredDays: days, dayTimes };
@@ -355,19 +245,16 @@ export default function ParentEnrollment() {
     setForm((f) => {
       const slots = splitSlots(f.dayTimes[day]);
       slots[slotIndex] = time;
-      // Fill any gap with "" so a second pick made first still lands in the second box.
       const filled = Array.from({ length: Math.max(slots.length, slotIndex + 1) }, (_, i) => slots[i] ?? "");
       return { ...f, dayTimes: { ...f.dayTimes, [day]: filled.join(",") } };
     });
     setErrors((e) => (e.schedule ? { ...e, schedule: undefined } : e));
   }
 
-  // Group and individual batches offer different hours and a different number of slots per day,
-  // so switching keeps only the picks that are still valid (and at most the new slot count).
   function setBatchType(type: "group" | "individual") {
     setForm((f) => {
       if (f.batchType === type) return f;
-      const allowed = new Set(timeOptionsFor(type, parentZone).map((t) => t.value));
+      const allowed = new Set(timeOptionsFor(type, familyZone).map((t) => t.value));
       const max = type === "group" ? GROUP_SLOTS_PER_DAY : 1;
       const dayTimes = Object.fromEntries(
         Object.entries(f.dayTimes)
@@ -381,7 +268,6 @@ export default function ParentEnrollment() {
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    // Re-validate every step on submit — Back-and-edit can invalidate an earlier one.
     for (const target of [0, 1, 2]) {
       const stepErrors = validateStep(target);
       if (Object.values(stepErrors).some(Boolean)) {
@@ -391,127 +277,47 @@ export default function ParentEnrollment() {
       }
     }
 
-    if (apiEnabled()) {
-      if (submitting) return;
-      setSubmitting(true);
-      setError(null);
-      // Answers travel as a JSON document keyed by field id (client-configurable schema).
-      const orderedDays = SCHEDULE_DAYS.filter((d) => form.preferredDays.includes(d));
-      const earliest = orderedDays.flatMap((d) => splitSlots(form.dayTimes[d])).sort()[0] ?? "";
-      submitEnrollmentForm(
-        { ...form, preferredDays: orderedDays, preferredTime: timeBucket(earliest), timeZoneId: parentZone },
-        existingChildId ?? undefined,
-        editForm?.id
-      )
-        .then(() => {
-          // A new child has no id until the team approves the request.
-          if (existingChildId) {
-            markEnrollmentComplete(existingChildId);
-            setActiveChildId(existingChildId);
-          }
-          setSubmitted(true);
-          toast({ variant: "success", title: "Enrollment submitted" });
-        })
-        .catch((err: Error) => {
-          const message = userMessage(err, "Could not submit the form. Please try again.");
-          setError(message);
-          toast({ variant: "error", title: "Couldn't submit enrollment", description: message });
-        })
-        .finally(() => setSubmitting(false));
-      return;
-    }
-
-    markEnrollmentComplete(childId);
-    setActiveChildId(childId);
-    setSubmitted(true);
+    if (submitting) return;
+    setSubmitting(true);
+    setError(null);
+    const orderedDays = SCHEDULE_DAYS.filter((d) => form.preferredDays.includes(d));
+    const earliest = orderedDays.flatMap((d) => splitSlots(form.dayTimes[d])).sort()[0] ?? "";
+    submitPublicEnrollmentForm(
+      { ...form, preferredDays: orderedDays, preferredTime: timeBucket(earliest), timeZoneId: familyZone },
+      {
+        guardianName: form.guardianName,
+        guardianEmail: form.guardianEmail.trim() || undefined,
+        guardianPhone: form.guardianPhone.trim() || undefined,
+      },
+      formId
+    )
+      .then(() => {
+        setSubmitted(true);
+        toast({ variant: "success", title: "Enrollment submitted" });
+      })
+      .catch((err: Error) => {
+        const message = userMessage(err, "Could not submit the form. Please try again.");
+        setError(message);
+        toast({ variant: "error", title: "Couldn't submit enrollment", description: message });
+      })
+      .finally(() => setSubmitting(false));
   }
 
-  if (!usingApi && !child) {
-    return (
-      <div>
-        <PageHeader title="Child Enrollment Form" description="Mandatory before accessing the parent dashboard." />
-        <EmptyState
-          icon={UserRound}
-          title="No child found"
-          description="Add a child to your account first to start their enrollment."
-          action={
-            <Button asChild>
-              <Link to="/parent/add-child">Add child</Link>
-            </Button>
-          }
-        />
-      </div>
-    );
-  }
-
-  const pageHeader = <PageHeader title="Child Enrollment Form" />;
-  if (usingApi && formId && !editForm) {
-    return (
-      <div>
-        {pageHeader}
-        {formsLoading ? (
-          <Skeleton className="mx-auto h-64 w-full max-w-2xl rounded-xl" />
-        ) : formsError ? (
-          <ErrorState title="Couldn't load your form" description={formsError} onRetry={reloadForms} />
-        ) : (
-          <EmptyState
-            icon={UserRound}
-            title="This form can't be edited"
-            description="It may already have been resubmitted or approved."
-            action={
-              <Button asChild>
-                <Link to="/parent/add-child">See your enrollments</Link>
-              </Button>
-            }
-          />
-        )}
-      </div>
-    );
-  }
-  // Submitting without the named child would create a second record, so wait for (or report) it.
-  if (usingApi && childId && !child) {
-    return (
-      <div>
-        {pageHeader}
-        {childrenLoading ? (
-          <Skeleton className="mx-auto h-64 w-full max-w-2xl rounded-xl" />
-        ) : childrenError ? (
-          <ErrorState title="Couldn't load your child's details" description={childrenError} onRetry={reloadChildren} />
-        ) : (
-          <EmptyState
-            icon={UserRound}
-            title="Child not found"
-            description="This child isn't on your account."
-            action={
-              <Button asChild>
-                <Link to="/parent/add-child">See your children</Link>
-              </Button>
-            }
-          />
-        )}
-      </div>
-    );
-  }
-
-  const isNewChild = usingApi && !existingChildId;
-
-  // Falls back to the typed name (required by step 1) when there's no roster child yet.
-  const displayFirstName = childFirstName ?? (form.childName.trim().split(" ")[0] || "Your child");
+  const displayFirstName = form.childName.trim().split(" ")[0] || "Your child";
 
   if (submitted) {
     return (
-      <div>
-        <PageHeader title="Child Enrollment Form" description="Mandatory before accessing the parent dashboard." />
-        <Card className="mx-auto mt-10 max-w-lg p-6 text-center sm:p-8">
+      <div className="mx-auto max-w-lg px-4 py-10">
+        <Card className="p-6 text-center sm:p-8">
           <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-success/15 text-success">
             <CheckCircle2 className="h-7 w-7" />
           </span>
-          <h2 className="text-lg font-bold text-foreground">{isNewChild ? `${displayFirstName}'s enrollment has been sent!` : `${displayFirstName}'s enrollment is complete!`}</h2>
+          <h2 className="text-lg font-bold text-foreground">{displayFirstName}'s enrollment has been sent!</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            {isNewChild && "Our team will review it and let you know. "}Taking you to the dashboard…
+            Our admission team will review it and reach out with next steps.
           </p>
-          <Button className="mt-6 !bg-brand-primary !text-white hover:!bg-brand-yellow hover:!text-brand-primary" onClick={() => navigate("/parent")}>
-            Go to Dashboard now
+          <Button className="mt-6 !bg-brand-primary !text-white hover:!bg-brand-yellow hover:!text-brand-primary" onClick={() => navigate("/")}>
+            Back to Home
           </Button>
         </Card>
       </div>
@@ -519,42 +325,19 @@ export default function ParentEnrollment() {
   }
 
   return (
-    <div>
+    <div className="mx-auto max-w-2xl px-4 py-10">
       <PageHeader
-        eyebrow={isNewChild ? "Enrollment" : "Mandatory before dashboard access"}
-        title={
-          editForm
-            ? `Update ${displayFirstName}'s Enrollment`
-            : isNewChild
-              ? "Enrol a New Child"
-              : usingApi
-                ? `Share ${childFirstName}'s Class Preferences`
-                : `Complete ${childFirstName}'s Enrollment`
-        }
+        eyebrow="Enrollment"
+        title={formId ? `Update ${displayFirstName}'s Enrollment` : "Enrol a New Student"}
         description={
-          editForm
-            ? "Your earlier answers are filled in. Correct what's needed, confirm your consent and send it again."
-            : existingChildId
-              ? "Your preferred class days and timings, start date and school details help us set up the class schedule."
-              : "A few quick details unlock classes, attendance, resources and billing for this child."
+          formId
+            ? "Correct what's needed, confirm your consent and send it again."
+            : "A few quick details so our admission team can review and set up classes."
         }
       />
 
-      {sentBackForm && (
-        <InlineAlert variant="warning" className="mx-auto mb-4 max-w-2xl">
-          An earlier enrollment still needs changes. Finish it first, because sending a new one replaces it.{" "}
-          <Link to={resubmitPath(sentBackForm)} className="underline">
-            Edit &amp; resubmit
-          </Link>
-        </InlineAlert>
-      )}
-
-      <Card className="mx-auto max-w-2xl">
+      <Card className="mt-4">
         <CardHeader className="gap-3">
-          {/* Visible to sighted users as circles + connecting lines; a screen reader gets the
-              same "Step X of Y: Label" announcement the old text-only header gave, via the
-              sr-only live region below — swapping the visual for a stepper shouldn't mean
-              losing that announcement on every Back/Next. */}
           <p aria-live="polite" className="sr-only">
             Step {step + 1} of {STEPS.length}: {STEPS[step]}
           </p>
@@ -564,10 +347,6 @@ export default function ParentEnrollment() {
               const isCurrent = i === step;
               return (
                 <li key={label} className="relative flex-1 text-center">
-                  {/* Each item draws only its own left/right half of the connector — the
-                      previous item's right half and this item's left half meet exactly at
-                      the midpoint between the two circles, and both read the same
-                      "is the step between them done" condition so the color always agrees. */}
                   {i > 0 && (
                     <div className={cn("absolute left-0 right-1/2 top-4 h-0.5", i - 1 < step ? "bg-brand-primary" : "bg-border")} />
                   )}
@@ -668,12 +447,12 @@ export default function ParentEnrollment() {
             {step === 1 && (
               <div className="flex flex-col gap-4">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Parent / guardian name" htmlFor="parentName" required error={errors.parentName}>
+                  <Field label="Parent / guardian name" htmlFor="guardianName" required error={errors.guardianName}>
                     <Input
-                      id="parentName"
+                      id="guardianName"
                       required
-                      value={form.parentName}
-                      onChange={(e) => update("parentName", e.target.value)}
+                      value={form.guardianName}
+                      onChange={(e) => update("guardianName", e.target.value)}
                       placeholder="e.g. Priya Kapoor"
                     />
                   </Field>
@@ -692,25 +471,29 @@ export default function ParentEnrollment() {
                   </Field>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Contact number" htmlFor="parentPhone" required error={errors.parentPhone}>
+                  <Field label="Contact number" htmlFor="guardianPhone" error={errors.guardianPhone}>
                     <Input
-                      id="parentPhone"
-                      required
-                      value={form.parentPhone}
-                      onChange={(e) => update("parentPhone", e.target.value)}
+                      id="guardianPhone"
+                      value={form.guardianPhone}
+                      onChange={(e) => update("guardianPhone", e.target.value)}
                       placeholder="+91 98765 43210"
                     />
                   </Field>
-                  <Field label="Email (optional)" htmlFor="parentEmail" error={errors.parentEmail}>
+                  <Field label="Email" htmlFor="guardianEmail" error={errors.guardianEmail}>
                     <Input
-                      id="parentEmail"
+                      id="guardianEmail"
                       type="email"
-                      value={form.parentEmail}
-                      onChange={(e) => update("parentEmail", e.target.value)}
+                      value={form.guardianEmail}
+                      onChange={(e) => update("guardianEmail", e.target.value)}
                       placeholder="you@email.com"
                     />
                   </Field>
                 </div>
+                {errors.guardianContact && (
+                  <p role="alert" className="text-xs font-medium text-destructive">
+                    {errors.guardianContact}
+                  </p>
+                )}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Emergency contact name" htmlFor="emergencyContactName" required error={errors.emergencyContactName}>
                     <Input
@@ -847,10 +630,10 @@ export default function ParentEnrollment() {
                       <span className="text-sm font-medium leading-none text-foreground/90">
                         {slotsPerDay > 1 ? `${slotsPerDay} preferred time slots for each day` : "Preferred time for each day"}
                       </span>
-                      {!isAcademyClock(parentZone) && (
+                      {!isAcademyClock(familyZone) && (
                         <span className="text-xs text-muted-foreground">
-                          Times are in your local time ({zoneCity(parentZone)}). Classes run {classHoursLabel(form.batchType, "Asia/Kolkata")} India time, which is{" "}
-                          {classHoursLabel(form.batchType, parentZone)} for you.
+                          Times are in your local time ({zoneCity(familyZone)}). Classes run {classHoursLabel(form.batchType, "Asia/Kolkata")} India time, which is{" "}
+                          {classHoursLabel(form.batchType, familyZone)} for you.
                         </span>
                       )}
                       {SCHEDULE_DAYS.filter((d) => form.preferredDays.includes(d)).map((d) => (
@@ -865,7 +648,7 @@ export default function ParentEnrollment() {
                                 <SelectValue placeholder={slotsPerDay > 1 ? `${i === 0 ? "1st" : "2nd"} choice` : "Select time"} />
                               </SelectTrigger>
                               <SelectContent>
-                                {timeOptionsFor(form.batchType, parentZone).map((t) => (
+                                {timeOptionsFor(form.batchType, familyZone).map((t) => (
                                   <SelectItem key={t.value} value={t.value} disabled={splitSlots(form.dayTimes[d]).some((s, j) => j !== i && s === t.value)}>
                                     {t.label}
                                   </SelectItem>
@@ -950,7 +733,8 @@ export default function ParentEnrollment() {
                   disabled={submitting}
                   className="!bg-brand-primary !text-white hover:!bg-brand-yellow hover:!text-brand-primary"
                 >
-                  {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}{submitting ? "Submitting…" : (<><span className="sm:hidden">Submit</span><span className="hidden sm:inline">{isNewChild ? "Submit Enrollment" : <>Submit &amp; Unlock Dashboard</>}</span></>)}
+                  {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+                  {submitting ? "Submitting…" : (<><span className="sm:hidden">Submit</span><span className="hidden sm:inline">{formId ? "Resubmit Enrollment" : "Submit Enrollment"}</span></>)}
                 </Button>
               )}
             </div>
@@ -981,20 +765,12 @@ function Field({
         {label}
         {required && <span className="ml-0.5 text-destructive">*</span>}
       </Label>
-      {/* aria-describedby ties the field to its error so a screen-reader user re-focusing
-          it later (not just at the moment role="alert" first announces it) still hears
-          why it's flagged; aria-invalid mirrors the same red-border/red-label visual cue
-          programmatically. Every call site here passes exactly one form control as
-          children, so cloning in these two props is safe. */}
       {isValidElement<{ "aria-describedby"?: string; "aria-invalid"?: boolean }>(children)
         ? cloneElement(children, {
             "aria-describedby": error ? errorId : undefined,
             "aria-invalid": !!error,
           })
         : children}
-      {/* role="alert" so a screen reader announces the failure on Next/Submit — the
-          errors appear well below the button that triggered them and were otherwise
-          silent (matching how Login and Store already announce their errors). */}
       {error && (
         <p id={errorId} role="alert" className="text-xs font-medium text-destructive">
           {error}

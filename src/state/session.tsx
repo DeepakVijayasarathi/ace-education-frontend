@@ -78,7 +78,6 @@ const NAME_BY_ROLE: Record<Role, string> = {
   subadmin: "Neha Kulkarni",
   admission: "Priya Menon",
   teacher: "Karan Mehta",
-  parent: "Rhea Kapoor",
   student: "Aarav Kapoor",
   coordinator: "Meera Nair",
   management: "Vikram Oberoi",
@@ -112,7 +111,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   });
   const [timeZoneId, setTimeZoneIdState] = useState<string>(() => getUserTimeZone());
   const [childList, setChildList] = useState<SessionChild[]>(MOCK_SESSION_CHILDREN);
-  const [childrenLoading, setChildrenLoading] = useState(() => role === "parent" && apiEnabled());
+  const [childrenLoading, setChildrenLoading] = useState(() => role === "student" && apiEnabled());
   const [childrenError, setChildrenError] = useState<string | null>(null);
   const [childrenVersion, setChildrenVersion] = useState(0);
   const reloadChildren = useCallback(() => setChildrenVersion((v) => v + 1), []);
@@ -186,10 +185,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [role]);
 
-  // Load the signed-in parent's real children so the switcher + parent screens
-  // reflect their actual family, not the demo roster. Demo mode keeps the mock.
+  // Load the signed-in student's own child record so the parent screens reflect the
+  // real account, not the demo roster. Demo mode keeps the mock.
   useEffect(() => {
-    if (role !== "parent" || !apiEnabled()) {
+    if (role !== "student" || !apiEnabled()) {
       setChildrenLoading(false);
       setChildrenError(null);
       return;

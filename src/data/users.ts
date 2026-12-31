@@ -9,17 +9,21 @@ export const TEACHERS: AppUser[] = [
   { id: "t-6", name: "Sneha Kulkarni", email: "sneha.kulkarni@example.com", phone: "+91 98200 66677", role: "teacher", status: "active", avatarColor: "#EAB308", joinedOn: "2023-09-08", department: "Maths" },
 ];
 
+// Named PARENTS/getParentById for historical reasons (pre-dates the per-student-login model):
+// demo-mode guardian contacts, keyed the same way the mock Child rows' parentId already is.
+// Not a login account under the current model — kept as a plain lookup table, not AppUser's
+// role "student" (which is what a login-holding demo account would actually be).
 export const PARENTS: AppUser[] = [
-  { id: "p-1", name: "Rhea Kapoor", email: "rhea.kapoor@gmail.com", phone: "+91 99000 11111", role: "parent", status: "active", avatarColor: "#5B93E0", joinedOn: "2023-01-05" },
-  { id: "p-2", name: "Vikram Singh", email: "vikram.singh@gmail.com", phone: "+91 99000 22222", role: "parent", status: "active", avatarColor: "#F08A1D", joinedOn: "2023-03-14" },
-  { id: "p-3", name: "Anjali Gupta", email: "anjali.gupta@gmail.com", phone: "+91 99000 33333", role: "parent", status: "active", avatarColor: "#8B5CF6", joinedOn: "2023-05-21" },
-  { id: "p-4", name: "Sameer Khan", email: "sameer.khan@gmail.com", phone: "+91 99000 44444", role: "parent", status: "active", avatarColor: "#17A9C9", joinedOn: "2022-12-02" },
-  { id: "p-5", name: "Divya Bhatt", email: "divya.bhatt@gmail.com", phone: "+91 99000 55555", role: "parent", status: "active", avatarColor: "#EAB308", joinedOn: "2023-07-30" },
-  { id: "p-6", name: "Nikhil Joshi", email: "nikhil.joshi@gmail.com", phone: "+91 99000 66666", role: "parent", status: "suspended", avatarColor: "#EC4899", joinedOn: "2023-04-11" },
-  { id: "p-7", name: "Pooja Reddy", email: "pooja.reddy@gmail.com", phone: "+91 99000 77777", role: "parent", status: "active", avatarColor: "#23A455", joinedOn: "2022-10-19" },
-  { id: "p-8", name: "Arjun Malhotra", email: "arjun.malhotra@gmail.com", phone: "+91 99000 88888", role: "parent", status: "active", avatarColor: "#3B82F6", joinedOn: "2023-08-25" },
-  { id: "p-9", name: "Kavya Pillai", email: "kavya.pillai@gmail.com", phone: "+91 99000 99999", role: "parent", status: "active", avatarColor: "#F53BA6", joinedOn: "2024-02-09" },
-  { id: "p-10", name: "Rahul Chawla", email: "rahul.chawla@gmail.com", phone: "+91 99000 10101", role: "parent", status: "inactive", avatarColor: "#57B33B", joinedOn: "2022-06-17" },
+  { id: "p-1", name: "Rhea Kapoor", email: "rhea.kapoor@gmail.com", phone: "+91 99000 11111", role: "student", status: "active", avatarColor: "#5B93E0", joinedOn: "2023-01-05" },
+  { id: "p-2", name: "Vikram Singh", email: "vikram.singh@gmail.com", phone: "+91 99000 22222", role: "student", status: "active", avatarColor: "#F08A1D", joinedOn: "2023-03-14" },
+  { id: "p-3", name: "Anjali Gupta", email: "anjali.gupta@gmail.com", phone: "+91 99000 33333", role: "student", status: "active", avatarColor: "#8B5CF6", joinedOn: "2023-05-21" },
+  { id: "p-4", name: "Sameer Khan", email: "sameer.khan@gmail.com", phone: "+91 99000 44444", role: "student", status: "active", avatarColor: "#17A9C9", joinedOn: "2022-12-02" },
+  { id: "p-5", name: "Divya Bhatt", email: "divya.bhatt@gmail.com", phone: "+91 99000 55555", role: "student", status: "active", avatarColor: "#EAB308", joinedOn: "2023-07-30" },
+  { id: "p-6", name: "Nikhil Joshi", email: "nikhil.joshi@gmail.com", phone: "+91 99000 66666", role: "student", status: "suspended", avatarColor: "#EC4899", joinedOn: "2023-04-11" },
+  { id: "p-7", name: "Pooja Reddy", email: "pooja.reddy@gmail.com", phone: "+91 99000 77777", role: "student", status: "active", avatarColor: "#23A455", joinedOn: "2022-10-19" },
+  { id: "p-8", name: "Arjun Malhotra", email: "arjun.malhotra@gmail.com", phone: "+91 99000 88888", role: "student", status: "active", avatarColor: "#3B82F6", joinedOn: "2023-08-25" },
+  { id: "p-9", name: "Kavya Pillai", email: "kavya.pillai@gmail.com", phone: "+91 99000 99999", role: "student", status: "active", avatarColor: "#F53BA6", joinedOn: "2024-02-09" },
+  { id: "p-10", name: "Rahul Chawla", email: "rahul.chawla@gmail.com", phone: "+91 99000 10101", role: "student", status: "inactive", avatarColor: "#57B33B", joinedOn: "2022-06-17" },
 ];
 
 export const ADMISSION_TEAM: AppUser[] = [

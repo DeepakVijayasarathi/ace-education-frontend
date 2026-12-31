@@ -5,7 +5,6 @@ import {
   UserCog,
   GraduationCap,
   HeartHandshake,
-  Sparkles,
   CalendarRange,
   LineChart,
   Cpu,
@@ -75,27 +74,20 @@ export const ROLE_META: Record<Role, RoleMeta> = {
     available: true,
     homePath: "/teacher",
   },
-  parent: {
-    role: "parent",
-    label: "Parent Portal",
-    shortLabel: "Parent",
-    description: "Single dashboard for child learning, payments and communication.",
+  // The one real student-facing account role: each enrolled student has their own login
+  // (created when admission approves their enrollment form), not a family account shared by
+  // siblings. homePath stays "/parent" — the existing dashboard URLs — while "/student" lives
+  // on as the same account's own child-friendly skin (see App.tsx), not a separate role.
+  student: {
+    role: "student",
+    label: "Student Portal",
+    shortLabel: "Student",
+    description: "Single dashboard for learning, payments and communication.",
     colorVar: "role-parent",
     hex: "#23A455",
     icon: Users,
     available: true,
     homePath: "/parent",
-  },
-  student: {
-    role: "student",
-    label: "Student Experience",
-    shortLabel: "Student",
-    description: "Interactive, measurable and child-friendly digital learning.",
-    colorVar: "role-student",
-    hex: "#3B82F6",
-    icon: Sparkles,
-    available: true,
-    homePath: "/student",
   },
   coordinator: {
     role: "coordinator",
@@ -162,12 +154,11 @@ export const ROLE_META: Record<Role, RoleMeta> = {
 export const ROLE_ORDER: Role[] = [
   "admin",
   "teacher",
-  "parent",
+  "student",
   "subadmin",
   "admission",
   "coordinator",
   "management",
-  "student",
 ];
 
 /** Vivid, brand-derived multi-series palette for charts, KPI icon chips and legends. */

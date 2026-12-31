@@ -25,6 +25,7 @@ const ForgotPin = lazy(() => import("@/features/auth/ForgotPin"));
 const ResetPin = lazy(() => import("@/features/auth/ResetPin"));
 const NotFound = lazy(() => import("@/features/auth/NotFound"));
 const AdmissionPayment = lazy(() => import("@/features/public/AdmissionPayment"));
+const PublicEnrollment = lazy(() => import("@/features/public/Enrollment"));
 const Terms = lazy(() => import("@/features/public/Terms"));
 
 const AdminDashboard = lazy(() => import("@/features/admin/Dashboard"));
@@ -129,13 +130,11 @@ const TeacherRecordings = lazy(() => import("@/features/teacher/Recordings"));
 const TeacherDoubts = lazy(() => import("@/features/teacher/TeacherDoubts"));
 
 const ParentDashboard = lazy(() => import("@/features/parent/Dashboard"));
-const ParentEnrollment = lazy(() => import("@/features/parent/Enrollment"));
 const ParentSchedule = lazy(() => import("@/features/parent/Schedule"));
 const ParentResources = lazy(() => import("@/features/parent/Resources"));
 const ParentRecordings = lazy(() => import("@/features/parent/Recordings"));
 const ParentBilling = lazy(() => import("@/features/parent/Billing"));
 const ParentNotifications = lazy(() => import("@/features/parent/Notifications"));
-const ParentAddChild = lazy(() => import("@/features/parent/AddChild"));
 
 const ClassLinkGate = lazy(() => import("@/features/classroom/ClassLinkGate"));
 const LiveClassroom = lazy(() => import("@/features/classroom/LiveClassroom"));
@@ -219,6 +218,7 @@ export default function App() {
             <Route path="/blog/:slug" element={<SiteArticle />} />
             <Route path="/contact" element={<SiteContact />} />
             <Route path="/enroll" element={<SiteEnroll />} />
+            <Route path="/admission/apply" element={<PublicEnrollment />} />
             <Route path="/terms-conditions" element={<SiteTermsConditions />} />
             <Route path="/privacy-policy" element={<SitePrivacyPolicy />} />
             <Route path="/teacher-form/:token" element={<TeacherForm />} />
@@ -263,11 +263,7 @@ export default function App() {
             <Route
               path="/parent/live/:sessionId"
               element={
-                // also={["student"]}: the Student Experience dashboard's own "Join Class" CTA
-                // links here directly (it's the same kid-facing classroom, just reached via the
-                // /student preview instead of the parent portal) — without this a student-role
-                // session got silently bounced back to /student instead of joining.
-                <RequireAuth role="parent" also={["student"]}>
+                <RequireAuth role="student">
                   <ClassLinkGate home="/parent">
                     <LiveClassroom mode="student" />
                   </ClassLinkGate>
@@ -480,13 +476,12 @@ export default function App() {
               <Route path="resources" element={<TeacherResources />} />
             </Route>
 
-            <Route path="/parent" element={<RequireAuth role="parent"><AppShell role="parent"><Outlet /></AppShell></RequireAuth>}>
+            <Route path="/parent" element={<RequireAuth role="student"><AppShell role="parent"><Outlet /></AppShell></RequireAuth>}>
               <Route path="results" element={<ParentResults />} />
               <Route path="documents" element={<ParentDocuments />} />
               <Route path="delete-account" element={<DeleteAccount kind="parent" />} />
               <Route path="games" element={<LearningGames />} />
               <Route index element={<ParentDashboard />} />
-              <Route path="enrollment" element={<ParentEnrollment />} />
               <Route path="schedule" element={<ParentSchedule />} />
               <Route path="resources" element={<ParentResources />} />
               <Route path="recordings" element={<ParentRecordings />} />
@@ -495,7 +490,6 @@ export default function App() {
               <Route path="support" element={<ParentSupport />} />
               <Route path="referrals" element={<ParentReferrals />} />
               <Route path="progress" element={<ParentProgress />} />
-              <Route path="add-child" element={<ParentAddChild />} />
             </Route>
 
             {/* Subadmin/Admission/Coordinator/Management are one shared pool of pages, not 4
@@ -696,8 +690,8 @@ export default function App() {
               <Route path="conversion" element={<AdmissionConversion />} />
             </Route>
 
-            {/* The student view doubles as the parent's "what my child sees" preview. */}
-            <Route path="/student" element={<RequireAuth role="student" also={["parent"]}><AppShell role="student"><Outlet /></AppShell></RequireAuth>}>
+            {/* A child-friendly skin on the same student account as /parent, not a separate role. */}
+            <Route path="/student" element={<RequireAuth role="student"><AppShell role="student"><Outlet /></AppShell></RequireAuth>}>
               <Route path="results" element={<ParentResults />} />
               <Route path="games" element={<LearningGames />} />
               <Route index element={<StudentDashboard />} />

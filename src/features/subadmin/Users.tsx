@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChildSchedulePreferenceSummary } from "@/components/ChildSchedulePreferenceSummary";
 import { useSearchParams } from "react-router-dom";
-import { GraduationCap, Loader2, Mic, MonitorSmartphone, Plus, Sparkles, Trash2, Users as UsersIcon, Video } from "lucide-react";
+import { GraduationCap, Loader2, Mic, Plus, Sparkles, Trash2, Users as UsersIcon, Video } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { InlineAlert } from "@/components/InlineAlert";
 import { useToast } from "@/hooks/use-toast";
@@ -29,14 +29,11 @@ import { useApiData } from "@/api/hooks";
 import { apiEnabled, userMessage } from "@/lib/api";
 import { useSession } from "@/state/session";
 import { formatCurrency, formatDate, isValidEmail } from "@/lib/utils";
-import { openViewAsParent } from "@/lib/viewAs";
 import {
   createUser,
   deleteStudent,
   deleteUser,
-  getParentHardDeletePreview,
   getStudentHardDeletePreview,
-  hardDeleteParent,
   hardDeleteStudent,
   listAllUsers,
   listStudents,
@@ -48,7 +45,7 @@ import {
   type StudentRow,
 } from "@/api/users";
 import { getStudentAnalytics, type ApiStudentAnalytics } from "@/api/reports";
-import { PARENTS, TEACHERS, ADMISSION_TEAM, SUB_ADMINS, getParentById } from "@/data/users";
+import { TEACHERS, ADMISSION_TEAM, SUB_ADMINS, getParentById } from "@/data/users";
 import { CHILDREN } from "@/data/children";
 import { getCourseById } from "@/data/courses";
 import type { AppUser, Child } from "@/types";
@@ -68,7 +65,6 @@ const ROLE_LABELS: Record<AppUser["role"], string> = {
   subadmin: "Relationship Manager",
   admission: "Admission Team",
   teacher: "Teacher",
-  parent: "Parent",
   student: "Student",
   coordinator: "Coordinator",
   management: "Management",
@@ -76,16 +72,16 @@ const ROLE_LABELS: Record<AppUser["role"], string> = {
   executive: "Founder Dashboard",
 };
 
-const DEMO_USERS: AppUser[] = [...PARENTS, ...TEACHERS, ...ADMISSION_TEAM, ...SUB_ADMINS];
+const DEMO_USERS: AppUser[] = [...TEACHERS, ...ADMISSION_TEAM, ...SUB_ADMINS];
 
-// The 4 account types this page can create directly. Custom role presets (Academic
+// The account types this page can create directly. Custom role presets (Academic
 // Coordinator, Management, etc.) and role-switching on an existing account are
 // deliberately left out here — that machinery (src/api/roles.ts, applyRoleToUser) is
 // entangled with admin-only department/preset management and isn't worth porting into
 // every delegated RM portal just to unblock plain user CRUD. Admin's Users page remains
-// the place to assign a named preset.
+// the place to assign a named preset. A Student account is only ever created by the
+// enrollment-approval flow, never from this dialog.
 const ADD_USER_ROLES: { key: string; label: string; apiRole: ApiRole }[] = [
-  { key: "parent", label: "Parent", apiRole: "Parent" },
   { key: "teacher", label: "Teacher", apiRole: "Teacher" },
   { key: "admission", label: "Admission Team", apiRole: "AdmissionTeam" },
   { key: "subadmin", label: "Parent Relationship Manager", apiRole: "SubAdmin" },
@@ -106,21 +102,6 @@ export default function SubAdminUsers() {
   // time it opens a student's profile.
   const canSeeAnalytics = !apiEnabled() || hasPermission("ReportsAnalytics", "View");
   const canManage = canCreate || canEdit || canDelete;
-  // POST /api/users/{id}/view-as needs only UserManagement:View (every RM's baseline grant).
-  const canViewAs = !apiEnabled() || hasPermission("UserManagement", "View");
-
-  // "View as parent" (reported live: only the Admin's Users page had it, so RMs never saw it).
-  async function handleViewAsParent(parentId: string) {
-    if (!apiEnabled()) {
-      toast({ title: "Not available in demo mode", description: "View as parent needs the live system." });
-      return;
-    }
-    try {
-      await openViewAsParent(parentId);
-    } catch (err) {
-      toast({ variant: "error", title: "Couldn't open the parent view", description: userMessage(err, "Could not open the parent's portal.") });
-    }
-  }
 
   // Fetches every user of each role, not just the newest page — a single listUsers({ pageSize })
   // call silently made anyone outside the first (server-clamped-to-100) page permanently
@@ -130,7 +111,6 @@ export default function SubAdminUsers() {
   const { data: users, error, reload } = useApiData(
     () =>
       Promise.all([
-        listAllUsers("Parent"),
         listAllUsers("Teacher"),
         listAllUsers("AdmissionTeam"),
         listAllUsers("SubAdmin"),
@@ -151,22 +131,6 @@ export default function SubAdminUsers() {
   const deepLinkStudentId = searchParams.get("studentId");
   const [activeTab, setActiveTab] = useState(deepLinkStudentId ? "students" : "people");
   const [detailUser, setDetailUser] = useState<AppUser | null>(null);
-
-  // Parent -> their children's names (reported live: an RM couldn't see whose parent an account
-  // was). Keyed like features/admin/Users.tsx: parentUserId is the account id in API mode.
-  const childrenByParentUserId = useMemo(() => {
-    const map = new Map<string, string[]>();
-    for (const s of students) {
-      const key = s.parentUserId || s.parentId;
-      if (!key) continue;
-      map.set(key, [...(map.get(key) ?? []), s.name]);
-    }
-    return map;
-  }, [students]);
-  const usersWithChildren = useMemo(
-    () => users.map((u) => ({ ...u, childrenNames: (childrenByParentUserId.get(u.id) ?? []).join(", ") })),
-    [users, childrenByParentUserId]
-  );
 
   // Reset PIN (reported live: missing from the RM portal) -- shows the new PIN here to relay on
   // WhatsApp/phone; POST /api/users/{id}/reset-pin needs UserManagement:Edit, same as Edit Profile.
@@ -356,7 +320,7 @@ export default function SubAdminUsers() {
 
   // Add User
   const [addOpen, setAddOpen] = useState(false);
-  const [addRole, setAddRole] = useState("parent");
+  const [addRole, setAddRole] = useState("teacher");
   const [addName, setAddName] = useState("");
   const [addEmail, setAddEmail] = useState("");
   const [addPhone, setAddPhone] = useState("");
@@ -364,7 +328,7 @@ export default function SubAdminUsers() {
   const [addSubmitting, setAddSubmitting] = useState(false);
 
   function openAddUser() {
-    setAddRole("parent");
+    setAddRole("teacher");
     setAddName("");
     setAddEmail("");
     setAddPhone("");
@@ -490,48 +454,7 @@ export default function SubAdminUsers() {
     toast({ variant: "success", title: "Account deleted", description: `${deleteTarget.name}'s account was removed.` });
   }
 
-  // Hard-delete (Parent) — same idea as the Student flow above: permanently removes the account
-  // and every mapped row across every other table (invoices, payments, refunds, enrollments,
-  // engagement, ...), logged first for future reference.
-  const [hardDeleteUserTarget, setHardDeleteUserTarget] = useState<AppUser | null>(null);
-  const [hardDeleteUserPreview, setHardDeleteUserPreview] = useState<ApiDataDeletionPreview | null>(null);
-  const [loadingHardDeleteUserPreview, setLoadingHardDeleteUserPreview] = useState(false);
-
-  async function openHardDeleteUser(user: AppUser) {
-    if (!apiEnabled()) {
-      toast({ variant: "error", title: "Not available in demo mode", description: "Hard delete needs a live backend to compute what it would remove." });
-      return;
-    }
-    setLoadingHardDeleteUserPreview(true);
-    try {
-      const preview = await getParentHardDeletePreview(user.id);
-      setHardDeleteUserTarget(user);
-      setHardDeleteUserPreview(preview);
-    } catch (err) {
-      const message = userMessage(err, "Could not check what this would delete.");
-      toast({ variant: "error", title: "Couldn't open delete preview", description: message });
-    } finally {
-      setLoadingHardDeleteUserPreview(false);
-    }
-  }
-
-  async function handleHardDeleteUser() {
-    if (!hardDeleteUserTarget) return;
-    await hardDeleteParent(hardDeleteUserTarget.id);
-    setBanner({ ok: true, text: `${hardDeleteUserTarget.name}'s account and all mapped data were permanently deleted.` });
-    setDetailUser(null);
-    setHardDeleteUserTarget(null);
-    setHardDeleteUserPreview(null);
-    reload();
-    reloadStudents();
-    toast({
-      variant: "success",
-      title: "Account permanently deleted",
-      description: `${hardDeleteUserTarget.name}'s account and all mapped data were removed. A copy of everything deleted is kept in the deletion log.`,
-    });
-  }
-
-  const columns: DataTableColumn<AppUser & { childrenNames: string }>[] = useMemo(
+  const columns: DataTableColumn<AppUser>[] = useMemo(
     () => [
       {
         key: "name",
@@ -553,12 +476,6 @@ export default function SubAdminUsers() {
         ),
       },
       { key: "phone", header: "Phone", render: (row) => <span className="text-sm text-muted-foreground">{row.phone}</span> },
-      {
-        key: "childrenNames",
-        header: "Children",
-        accessor: (row) => row.childrenNames,
-        render: (row) => (row.childrenNames ? <span className="text-sm">{row.childrenNames}</span> : <span className="text-muted-foreground">—</span>),
-      },
       {
         key: "role",
         header: "Role",
@@ -585,36 +502,8 @@ export default function SubAdminUsers() {
         accessor: (row) => row.joinedOn,
         render: (row) => <span className="text-sm text-muted-foreground">{formatDate(row.joinedOn)}</span>,
       },
-      // Its own column rather than only a button in the detail dialog: with a View-only grant
-      // the rows aren't clickable, so the dialog never opens.
-      ...(canViewAs
-        ? [
-            {
-              key: "viewAs",
-              header: "Parent portal",
-              render: (row: AppUser) =>
-                row.role === "parent" ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void handleViewAsParent(row.id);
-                    }}
-                    title="Open this parent's portal read-only in a new tab, for 30 minutes — no PIN needed"
-                  >
-                    <MonitorSmartphone className="h-3.5 w-3.5" />
-                    View as parent
-                  </Button>
-                ) : (
-                  <span className="text-muted-foreground">—</span>
-                ),
-            },
-          ]
-        : []),
     ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [canViewAs]
+    []
   );
 
   const studentColumns: DataTableColumn<StudentRow>[] = useMemo(
@@ -634,17 +523,17 @@ export default function SubAdminUsers() {
             <div className="min-w-0">
               <p className="truncate font-semibold text-foreground">{row.name}</p>
               <p className="text-xs text-muted-foreground">
-                {[row.grade, row.age ? `Age ${row.age}` : ""].filter(Boolean).join(" · ")}
+                {[row.loginId, row.grade, row.age ? `Age ${row.age}` : ""].filter(Boolean).join(" · ")}
               </p>
             </div>
           </div>
         ),
       },
       {
-        key: "parent",
-        header: "Parent",
-        accessor: (row) => row.parentName ?? getParentById(row.parentId)?.name ?? "",
-        render: (row) => <span className="text-sm">{row.parentName ?? getParentById(row.parentId)?.name ?? "—"}</span>,
+        key: "guardian",
+        header: "Guardian",
+        accessor: (row) => row.guardianName ?? getParentById(row.parentId)?.name ?? "",
+        render: (row) => <span className="text-sm">{row.guardianName ?? getParentById(row.parentId)?.name ?? "—"}</span>,
       },
       {
         key: "course",
@@ -684,8 +573,8 @@ export default function SubAdminUsers() {
         title="Users"
         description={
           canManage
-            ? "Directory of parents, students' guardians, teachers and staff — add, edit or remove accounts here per your account's grants."
-            : "Read-only directory of parents, students' guardians, teachers and staff — reach out to Admin to change an account."
+            ? "Directory of students' guardians, teachers and staff — add, edit or remove accounts here per your account's grants."
+            : "Read-only directory of students' guardians, teachers and staff — reach out to Admin to change an account."
         }
         actions={
           canCreate ? (
@@ -721,10 +610,10 @@ export default function SubAdminUsers() {
 
         <TabsContent value="people">
           <DataTable
-            data={usersWithChildren}
+            data={users}
             columns={columns}
             rowKey={(row) => row.id}
-            searchPlaceholder="Search users by name, email or child…"
+            searchPlaceholder="Search users by name or email…"
             emptyTitle="No users yet"
             emptyDescription="Accounts will appear here once they're created."
             error={apiEnabled() ? error : null}
@@ -741,7 +630,7 @@ export default function SubAdminUsers() {
             searchPlaceholder="Search students by name…"
             onRowClick={(row) => setDetailChild(row)}
             emptyTitle="No students enrolled yet"
-            emptyDescription="Students appear here once a parent adds a child."
+            emptyDescription="Students appear here once their enrollment form is approved by the admission team."
             error={apiEnabled() ? studentsError : null}
             onRetry={reloadStudents}
           />
@@ -776,12 +665,6 @@ export default function SubAdminUsers() {
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Joined</p>
                   <p className="mt-1 font-medium text-foreground">{formatDate(detailUser.joinedOn, "long")}</p>
                 </div>
-                {detailUser.role === "parent" && (
-                  <div className="col-span-2">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Children</p>
-                    <p className="mt-1 font-medium text-foreground">{(childrenByParentUserId.get(detailUser.id) ?? []).join(", ") || "—"}</p>
-                  </div>
-                )}
                 {detailUser.department && (
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Department</p>
@@ -813,21 +696,6 @@ export default function SubAdminUsers() {
                       <Trash2 className="h-3.5 w-3.5" />
                       Delete Account
                     </Button>
-                    {/* Hard delete is scoped to Parent accounts only — a Teacher/Admin/Sub Admin's
-                        own data (batches, class sessions, payouts) is shared with other families'
-                        records in a way a Parent's own data never is. */}
-                    {detailUser.role === "parent" && (
-                      <Button
-                        variant="ghost"
-                        className="text-destructive hover:text-destructive"
-                        disabled={loadingHardDeleteUserPreview}
-                        onClick={() => openHardDeleteUser(detailUser)}
-                        title="Permanently deletes this account and every mapped record — invoices, payments, enrollments, engagement, everything. Logged first, but not recoverable from the UI."
-                      >
-                        {loadingHardDeleteUserPreview ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-                        Delete All Data
-                      </Button>
-                    )}
                   </div>
                 ) : (
                   <span />
@@ -836,12 +704,6 @@ export default function SubAdminUsers() {
                   <Button variant="outline" onClick={() => setDetailUser(null)}>
                     Close
                   </Button>
-                  {canViewAs && detailUser.role === "parent" && (
-                    <Button variant="outline" onClick={() => handleViewAsParent(detailUser.id)} title="Open this parent's portal read-only in a new tab, for 30 minutes">
-                      <MonitorSmartphone className="h-3.5 w-3.5" />
-                      View as parent
-                    </Button>
-                  )}
                   {canEdit && detailUser.role !== "admin" && (
                     <Button variant="outline" disabled={resettingPin} onClick={handleResetPin}>
                       {resettingPin && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Reset PIN
@@ -1073,21 +935,6 @@ export default function SubAdminUsers() {
       />
 
       <ConfirmDialog
-        open={!!hardDeleteUserTarget}
-        onOpenChange={(open) => {
-          if (!open) {
-            setHardDeleteUserTarget(null);
-            setHardDeleteUserPreview(null);
-          }
-        }}
-        title="Permanently delete all of this account's data?"
-        description={hardDeleteUserTarget ? renderHardDeletePreview(hardDeleteUserPreview, `${hardDeleteUserTarget.name}'s account`) : undefined}
-        confirmLabel="Delete All Data"
-        destructive
-        onConfirm={handleHardDeleteUser}
-      />
-
-      <ConfirmDialog
         open={!!hardDeleteChildTarget}
         onOpenChange={(open) => {
           if (!open) {
@@ -1168,8 +1015,8 @@ export default function SubAdminUsers() {
             <DialogTitle>Add New User</DialogTitle>
             <DialogDescription>
               {apiEnabled()
-                ? "Create a parent, teacher or staff account. Login credentials are emailed automatically."
-                : "Create a parent, teacher or staff account. This is a mock form — no data is persisted."}
+                ? "Create a teacher or staff account. Login credentials are emailed automatically."
+                : "Create a teacher or staff account. This is a mock form — no data is persisted."}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4">

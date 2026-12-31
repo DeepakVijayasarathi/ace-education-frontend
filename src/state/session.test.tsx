@@ -29,7 +29,7 @@ describe("loading a parent's children", () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
-    localStorage.setItem("trn.role", "parent");
+    localStorage.setItem("trn.role", "student");
     fetchApi.mockReset();
   });
 

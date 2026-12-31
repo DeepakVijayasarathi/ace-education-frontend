@@ -182,7 +182,7 @@ function groupByDay(list: ParentNotification[], todayIso: string, yesterdayIso: 
 
 function apiToParentNotification(n: ApiNotification): ParentNotification {
   return {
-    ...toNotificationItem(n, "parent"),
+    ...toNotificationItem(n, "student"),
     date: localIsoDate(new Date(n.createdAtUtc)),
     bulkEmailRecipientId: n.bulkEmailRecipientId,
     hasReplied: n.hasReplied,

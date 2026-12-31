@@ -76,7 +76,7 @@ const ROUTE_BY_ROLE_AND_TYPE: Partial<Record<Role, Partial<Record<ApiNotificatio
     PayoutStatement: "/teacher/payout",
     General: "/teacher",
   },
-  parent: {
+  student: {
     SessionReminder: "/parent/schedule",
     LeaveStatusUpdate: "/parent/schedule",
     AttendanceUpdate: "/parent/schedule",

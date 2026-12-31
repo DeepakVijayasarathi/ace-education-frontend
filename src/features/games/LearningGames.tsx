@@ -3,7 +3,6 @@ import { useCallback, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ArrowLeft, Star } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { MultiChildSwitcher } from "@/components/MultiChildSwitcher";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { TONE_COUNT } from "@/lib/pageTone";
@@ -32,9 +31,8 @@ function Stars({ score, className = "h-5 w-5" }: { score: number; className?: st
 }
 
 export default function LearningGames() {
-  const { role, activeChildId, userName, children } = useSession();
-  // A parent (including the "student view" preview) keeps scores per selected child.
-  const childKey = role === "parent" ? activeChildId || "me" : `student:${userName}`;
+  const { userName } = useSession();
+  const childKey = `student:${userName}`;
   const [params, setParams] = useSearchParams();
   const game = GAMES.find((g) => g.id === params.get("game"));
   const level = LEVELS.find((l) => l.id === params.get("level"))?.id;
@@ -52,7 +50,6 @@ export default function LearningGames() {
       ) : (
         <>
           <PageHeader eyebrow="Practice" title="Learning Games" description="Pick a game and a level. Best scores are saved on this device." />
-          {role === "parent" && children.length > 1 && <MultiChildSwitcher />}
           <Hub best={loadBest(childKey)} onPlay={(g, l) => setParams({ game: g, level: l })} />
         </>
       )}

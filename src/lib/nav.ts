@@ -1,4 +1,4 @@
-import type { Role } from "@/types";
+import type { ShellRole } from "@/types";
 import {
   LayoutDashboard,
   Users,
@@ -21,7 +21,6 @@ import {
   CalendarOff,
   Banknote,
   Bell,
-  UserPlus,
   UserX,
   CreditCard,
   History,
@@ -242,7 +241,6 @@ export const PARENT_NAV: NavSection[] = [
       { label: "Notifications & Reports", to: "/parent/notifications", icon: Bell },
       { label: "Help & Support", to: "/parent/support", icon: LifeBuoy },
       { label: "Refer a Friend", to: "/parent/referrals", icon: Users },
-      { label: "Add Child", to: "/parent/add-child", icon: UserPlus },
     ],
   },
 ];
@@ -520,7 +518,7 @@ export const EXECUTIVE_NAV: NavSection[] = [
   },
 ];
 
-export const NAV_BY_ROLE: Record<Role, NavSection[]> = {
+export const NAV_BY_ROLE: Record<ShellRole, NavSection[]> = {
   admin: ADMIN_NAV,
   teacher: TEACHER_NAV,
   parent: PARENT_NAV,

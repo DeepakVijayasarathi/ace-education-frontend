@@ -20,7 +20,7 @@
   "login.rights": "அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.",
   "login.welcome": "மீண்டும் வருக",
   "login.subtitle": "தொடர உங்கள் கணக்கில் உள்நுழையவும்",
-  "login.emailLabel": "மின்னஞ்சல் அல்லது கைபேசி எண்",
+  "login.emailLabel": "மாணவர் ஐடி அல்லது மின்னஞ்சல்",
   "login.pin": "பின்",
   "login.pinDigit": "பின் இலக்கம் {n} / {total}",
   "login.pinComplete": "பின் முழுமையானது.",
@@ -130,7 +130,7 @@
   "Teacher": "ஆசிரியர்",
   "Student": "மாணவர்",
   "Admin": "நிர்வாகி",
-  "login.emailPlaceholder": "you@example.com அல்லது 98765 43210",
+  "login.emailPlaceholder": "ace-1a2b3c4d அல்லது you@example.com",
   "Learning Games": "கற்றல் விளையாட்டுகள்",
   "WhatsApp Bot": "வாட்ஸ்அப் பாட்"
 }

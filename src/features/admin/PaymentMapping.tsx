@@ -151,7 +151,7 @@ export default function AdminPaymentMapping() {
   const { toast } = useToast();
   const { data: accounts, loading: accountsLoading, error: accountsError, reload: reloadAccounts } = useApiData<ApiPaymentAccount[]>(listPaymentAccounts, DEMO_ACCOUNTS);
   const { data: parents, error: parentsError, reload: reloadParents } = useApiData<AppUser[]>(
-    () => listAllUsers("Parent").then((users) => users.map(toAppUser)),
+    () => listAllUsers("Student").then((users) => users.map(toAppUser)),
     PARENTS
   );
 

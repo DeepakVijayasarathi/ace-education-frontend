@@ -1,10 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
-import { AlertTriangle, BookOpen, Download, FileText, type LucideIcon, PlayCircle, Video } from "lucide-react";
+import { BookOpen, Download, FileText, type LucideIcon, PlayCircle, Video } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Watermark } from "@/components/Watermark";
 import { InlineAlert } from "@/components/InlineAlert";
-import { MultiChildSwitcher } from "@/components/MultiChildSwitcher";
 import { EmptyState } from "@/components/EmptyState";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -39,7 +37,7 @@ const TONE_CLASS: Record<Tone, string> = {
 
 export default function ParentResources() {
   const brand = useBrand();
-  const { activeChildId, enrolledChildIds, children: sessionChildren, userName } = useSession();
+  const { activeChildId, children: sessionChildren, userName } = useSession();
   const usingApi = apiEnabled();
   const mockChild = getChildById(activeChildId);
   const sessionChild = sessionChildren.find((c) => c.id === activeChildId) ?? sessionChildren[0];
@@ -50,7 +48,6 @@ export default function ParentResources() {
     : mockChild
       ? { id: mockChild.id, name: mockChild.name }
       : undefined;
-  const isEnrolled = usingApi ? (sessionChild?.enrollmentComplete ?? false) : mockChild ? enrolledChildIds.includes(mockChild.id) : false;
   const [preview, setPreview] = useState<Resource | null>(null);
   // Live mode: a recording plays from a short-lived, view-only link fetched when it's opened.
   const [playUrl, setPlayUrl] = useState<string | null>(null);
@@ -124,21 +121,6 @@ export default function ParentResources() {
   return (
     <div>
       <PageHeader eyebrow="Learning" title="Resources" description="Worksheets, reading books and any videos shared directly by your teacher. For class recordings, see Recordings in the sidebar." />
-      <MultiChildSwitcher />
-
-      {child && !isEnrolled && (
-        <Card className="mt-4 border-warning/40 bg-warning/5 p-4">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning-foreground" />
-            <p className="text-sm text-foreground">
-              Resources unlock once {child.name.split(" ")[0]}'s enrollment is complete.{" "}
-              <Link to={`/parent/enrollment?childId=${child.id}`} className="font-semibold text-primary hover:underline">
-                Finish enrollment →
-              </Link>
-            </p>
-          </div>
-        </Card>
-      )}
 
       {usingApi && resourcesError && (
         <InlineAlert variant="warning" className="mt-4">

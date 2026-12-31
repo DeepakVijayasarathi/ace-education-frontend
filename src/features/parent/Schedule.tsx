@@ -3,11 +3,10 @@ import { getUserTimeZoneAbbreviation } from "@/lib/datetime";
 import { sessionBelongsToChild } from "@/lib/sessionForChild";
 import { recurringPattern } from "./recurringPattern";
 import { Link } from "react-router-dom";
-import { AlertTriangle, CalendarDays, ListChecks, PlayCircle, Video } from "lucide-react";
+import { CalendarDays, ListChecks, PlayCircle, Video } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { InlineAlert } from "@/components/InlineAlert";
 import { CalendarSyncButton } from "@/components/CalendarSyncButton";
-import { MultiChildSwitcher } from "@/components/MultiChildSwitcher";
 import { CalendarBoard } from "@/components/CalendarBoard";
 import { SessionStatusBadge, sessionStatusLabel } from "@/components/StatusBadge";
 import { parseCancellation } from "@/lib/cancelledBy";
@@ -41,7 +40,7 @@ function recurringPatternLabel(sessions: ClassSession[]): string | undefined {
 }
 
 export default function ParentSchedule() {
-  const { activeChildId, enrolledChildIds, children: sessionChildren } = useSession();
+  const { activeChildId, children: sessionChildren } = useSession();
   const usingApi = apiEnabled();
   const mockChild = getChildById(activeChildId);
   const sessionChild = sessionChildren.find((c) => c.id === activeChildId) ?? sessionChildren[0];
@@ -105,7 +104,6 @@ export default function ParentSchedule() {
     [sessions]
   );
 
-  const isEnrolled = usingApi ? (sessionChild?.enrollmentComplete ?? false) : mockChild ? enrolledChildIds.includes(mockChild.id) : false;
   const batch = !usingApi && mockChild ? getBatchById(mockChild.batchId) : undefined;
   const recurringPattern = useMemo(() => (usingApi ? recurringPatternLabel(sessions) : undefined), [usingApi, sessions]);
 
@@ -117,23 +115,6 @@ export default function ParentSchedule() {
         description="Upcoming sessions, calendar view and one-click join for your child."
         actions={<CalendarSyncButton />}
       />
-      <MultiChildSwitcher />
-
-      {child && !isEnrolled && (
-        <Card className="mt-4 border-warning/40 bg-warning/5 p-4">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning-foreground" />
-            <p className="text-sm text-foreground">
-              {child.name.split(" ")[0]}'s enrollment isn't complete yet — demo sessions still show below, but regular batch classes
-              unlock after enrollment.{" "}
-              <Link to={`/parent/enrollment?childId=${child.id}`} className="font-semibold text-primary hover:underline">
-                Finish enrollment →
-              </Link>
-            </p>
-          </div>
-        </Card>
-      )}
-
       {usingApi && sessionsError && (
         <InlineAlert variant="warning" className="mt-4">
           Could not load the schedule ({sessionsError}).{" "}

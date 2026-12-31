@@ -165,7 +165,7 @@ function MarkDialog({ onClose, onSaved }: { onClose: () => void; onSaved: (resul
   const [error, setError] = useState<string | null>(null);
 
   const term = query.trim().toLowerCase();
-  const matches = students.filter((s) => s.enrollmentComplete && `${s.name} ${s.parentName ?? ""}`.toLowerCase().includes(term));
+  const matches = students.filter((s) => s.enrollmentComplete && `${s.name} ${s.guardianName ?? ""}`.toLowerCase().includes(term));
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -198,7 +198,7 @@ function MarkDialog({ onClose, onSaved }: { onClose: () => void; onSaved: (resul
                 {matches.slice(0, 50).map((s) => (
                   <SelectItem key={s.id} value={s.id}>
                     {s.name}
-                    {s.parentName ? ` · ${s.parentName}` : ""}
+                    {s.guardianName ? ` · ${s.guardianName}` : ""}
                   </SelectItem>
                 ))}
               </SelectContent>

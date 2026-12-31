@@ -3,12 +3,18 @@ export type Role =
   | "subadmin"
   | "admission"
   | "teacher"
-  | "parent"
   | "student"
   | "coordinator"
   | "management"
   | "itadmin"
   | "executive";
+
+/**
+ * AppShell/nav-menu preset, not a login role: the one "student" account has two shell skins —
+ * "parent" (the full family-style dashboard, at /parent/*) and "student" (the child-friendly
+ * home, at /student) — see ROLE_META.student's homePath and NAV_BY_ROLE in lib/nav.ts.
+ */
+export type ShellRole = Role | "parent";
 
 export type UserStatus = "active" | "inactive" | "suspended";
 

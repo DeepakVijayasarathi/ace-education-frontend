@@ -12,7 +12,7 @@ import { useSession } from "@/state/session";
 import { getMyAccount, getMyMeetingRoomShortLink, updateMyAccount } from "@/api/account";
 import { changePin } from "@/api/auth";
 import { getCalendarFeedUrl } from "@/api/sessions";
-import { displayEmail } from "@/lib/parentLogin";
+import { displayLoginId } from "@/lib/parentLogin";
 
 const TIMEZONES = ["Asia/Kolkata", "Asia/Dubai", "Europe/London", "America/New_York", "America/Los_Angeles", "Australia/Sydney"];
 
@@ -95,7 +95,7 @@ export function AccountDialog({
       .then((a) => {
         setFirstName(a.firstName);
         setLastName(a.lastName);
-        setEmail(displayEmail(a.email));
+        setEmail(displayLoginId(a.email));
         setRole(a.role);
         setPhone(a.phone ?? "");
         setTimeZoneId(a.timeZoneId || "Asia/Kolkata");
@@ -176,7 +176,7 @@ export function AccountDialog({
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="acc-email">Email</Label>
+              <Label htmlFor="acc-email">{role === "Student" ? "Student ID" : "Email"}</Label>
               <Input id="acc-email" value={email} readOnly className="bg-muted/50" />
               <p className="text-xs text-muted-foreground">{role ? `Signed in as ${role}` : ""}</p>
             </div>
@@ -184,9 +184,10 @@ export function AccountDialog({
               <Label htmlFor="acc-phone">Phone</Label>
               <Input id="acc-phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98765 43210" disabled={loading} />
             </div>
-            {(role === "Parent" || role === "Teacher") && (
+            {(role === "Student" || role === "Teacher") && (
               <Link
-                to={`/${role.toLowerCase()}/delete-account`}
+                // The student's account pages live under /parent/*; there is no /student/delete-account.
+                to={role === "Student" ? "/parent/delete-account" : "/teacher/delete-account"}
                 onClick={() => onOpenChange(false)}
                 className="self-start text-sm font-medium text-destructive underline"
               >

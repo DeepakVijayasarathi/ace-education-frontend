@@ -168,7 +168,7 @@ export default function SubAdminPaymentMapping() {
 
   const { data: accounts, loading: accountsLoading, error: accountsError, reload: reloadAccounts } = useApiData<ApiPaymentAccount[]>(listPaymentAccounts, DEMO_ACCOUNTS);
   const { data: parents, error: parentsError, reload: reloadParents } = useApiData<AppUser[]>(
-    () => (canSeeUsers ? listAllUsers("Parent").then((users) => users.map(toAppUser)) : Promise.resolve([])),
+    () => (canSeeUsers ? listAllUsers("Student").then((users) => users.map(toAppUser)) : Promise.resolve([])),
     PARENTS
   );
 

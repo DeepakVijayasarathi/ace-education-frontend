@@ -20,7 +20,7 @@
   "login.rights": "جملہ حقوق محفوظ ہیں۔",
   "login.welcome": "خوش آمدید",
   "login.subtitle": "جاری رکھنے کے لیے اپنے اکاؤنٹ میں سائن ان کریں",
-  "login.emailLabel": "ای میل یا موبائل نمبر",
+  "login.emailLabel": "اسٹوڈنٹ آئی ڈی یا ای میل",
   "login.pin": "پن",
   "login.pinDigit": "پن ہندسہ {n} / {total}",
   "login.pinComplete": "پن مکمل۔",
@@ -130,7 +130,7 @@
   "Teacher": "استاد",
   "Student": "طالب علم",
   "Admin": "منتظم",
-  "login.emailPlaceholder": "you@example.com یا 98765 43210",
+  "login.emailPlaceholder": "ace-1a2b3c4d یا you@example.com",
   "Learning Games": "تعلیمی کھیل",
   "WhatsApp Bot": "واٹس ایپ بوٹ"
 }

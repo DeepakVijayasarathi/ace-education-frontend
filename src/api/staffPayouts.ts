@@ -21,7 +21,7 @@ export interface ApiEligibleStaff {
   userId: string;
   name: string;
   email: string;
-  role: "Admin" | "SubAdmin" | "AdmissionTeam" | "Teacher" | "Parent";
+  role: "Admin" | "SubAdmin" | "AdmissionTeam" | "Teacher" | "Student";
   /** The Sub Admin's assigned preset (e.g. "Coordinator", "Parent Relationship Manager") — null for Admin/Admission. */
   roleName: string | null;
   compensation: ApiStaffCompensationSetting | null;
