@@ -34,7 +34,7 @@ import {
 import { WhatsAppCampaignForm } from "./WhatsAppCampaignForm";
 import { WhatsAppChat } from "./WhatsAppChat";
 import { WhatsAppTemplateForm, WhatsAppTemplateList } from "./WhatsAppTemplates";
-import { DEMO_COMPLIANCE_LOG, DEMO_MESSAGES, DEMO_OVERVIEW, INTEREST_CHAT, STARTERS, TRIGGERS, audienceLabel, previewText, waitingText } from "./whatsappCampaignShared";
+import { DEMO_COMPLIANCE_LOG, DEMO_MESSAGES, DEMO_OVERVIEW, INTEREST_CHAT, STARTERS, TRIGGERS, audienceLabel, failureText, previewText, waitingText } from "./whatsappCampaignShared";
 
 const STATUS: Record<CampaignStatus, { label: string; variant: BadgeProps["variant"] }> = {
   Scheduled: { label: "Scheduled", variant: "default" },
@@ -379,7 +379,7 @@ const COLUMNS: DataTableColumn<CampaignMessage>[] = [
       <div>
         <Badge variant={MESSAGE_STATUS[m.status].variant}>{MESSAGE_STATUS[m.status].label}</Badge>
         {m.interested && <Badge className="ml-1.5" variant="warning">Interested</Badge>}
-        {m.error && <p className="mt-1 text-xs text-muted-foreground">{m.error}</p>}
+        {m.error && <p className="mt-1 max-w-[18rem] text-xs text-muted-foreground">{failureText(m.error)}</p>}
       </div>
     ),
   },
@@ -409,7 +409,7 @@ const COLUMNS: DataTableColumn<CampaignMessage>[] = [
 function CampaignDialog({ campaign, onClose }: { campaign: WhatsAppCampaign | null; onClose: () => void }) {
   return (
     <Dialog open={!!campaign} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-3xl">
+      <DialogContent className="max-w-5xl grid-cols-[minmax(0,1fr)]">
         <DialogHeader>
           <DialogTitle>{campaign?.name}</DialogTitle>
           <DialogDescription>Who got this message and what happened to it.{campaign && campaign.total > 1000 ? " Showing the latest 1,000." : ""}</DialogDescription>
@@ -451,20 +451,59 @@ function ComplianceLog() {
   );
 }
 
+const PEOPLE_FILTERS: { key: string; label: string; match: (m: CampaignMessage) => boolean }[] = [
+  { key: "all", label: "All", match: () => true },
+  { key: "waiting", label: "Waiting", match: (m) => m.status === "Pending" || m.status === "Sending" },
+  { key: "sent", label: "Sent", match: (m) => m.status === "Sent" },
+  { key: "delivered", label: "Delivered", match: (m) => m.status === "Delivered" },
+  { key: "read", label: "Read", match: (m) => m.status === "Read" },
+  { key: "failed", label: "Failed", match: (m) => m.status === "Failed" },
+  { key: "skipped", label: "Left out", match: (m) => m.status === "Skipped" },
+  { key: "interested", label: "Interested", match: (m) => m.interested },
+];
+
 function MessageTable({ id }: { id: string }) {
   const { data, loading, error, reload } = useApiData(() => getCampaignMessages(id), DEMO_MESSAGES);
+  const [filter, setFilter] = useState(PEOPLE_FILTERS[0]);
+  const [query, setQuery] = useState("");
+  const text = query.trim().toLowerCase();
+  const rows = data.filter((m) => filter.match(m) && `${m.name} +${m.phone}`.toLowerCase().includes(text));
   return (
-    <DataTable
-      data={data}
-      columns={COLUMNS}
-      rowKey={(m) => m.id}
-      loading={loading}
-      error={error}
-      onRetry={reload}
-      searchPlaceholder="Search by name or number…"
-      searchFn={(m, q) => `${m.name} ${m.phone}`.toLowerCase().includes(q.toLowerCase())}
-      emptyTitle="Nobody yet"
-      emptyDescription="People show here once messages start going out."
-    />
+    <div className="flex flex-col gap-4">
+      <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
+        {PEOPLE_FILTERS.map((f) => {
+          const count = data.filter(f.match).length;
+          return (
+            <Button
+              key={f.key}
+              variant="outline"
+              size="sm"
+              aria-pressed={f === filter}
+              disabled={count === 0 && f !== filter}
+              onClick={() => setFilter(f)}
+            >
+              {f.label} ({count.toLocaleString("en-IN")})
+            </Button>
+          );
+        })}
+      </div>
+      {/* A new key per filter, so each one opens on its first page. */}
+      <DataTable
+        key={filter.key}
+        data={rows}
+        columns={COLUMNS}
+        rowKey={(m) => m.id}
+        loading={loading}
+        error={error}
+        onRetry={reload}
+        pageSize={25}
+        scrollRows
+        searchPlaceholder="Search by name or number…"
+        searchQuery={query}
+        onSearchChange={setQuery}
+        emptyTitle="Nobody yet"
+        emptyDescription="People show here once messages start going out."
+      />
+    </div>
   );
 }

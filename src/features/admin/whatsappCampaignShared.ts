@@ -256,6 +256,11 @@ export const DEMO_COMPLIANCE_LOG: ComplianceLogEntry[] = [
   { id: "c3", campaignId: "d3", campaignName: "Fee reminder", trigger: "FeeDue", audience: "Automation: FeeDue", audienceSize: 0, templateName: "fee_reminder", templateCategory: "UTILITY", consentConfirmed: true, createdByName: "Admin", createdAtUtc: "2026-12-20T09:00:00Z" },
 ];
 
+/** WhatsApp's own wording for its marketing limit means nothing to staff; other reasons are shown as given. */
+export function failureText(error: string): string {
+  return /healthy ecosystem/i.test(error) ? "Blocked by WhatsApp: this person has reached its limit for marketing messages." : error;
+}
+
 /** Why a campaign is waiting and when it goes on. The server (WhatsAppCampaignService) waits an hour after too many failures. */
 export function waitingText(lastError: string): string {
   const hold = /^On hold: (\d+) of the last (\d+) messages failed\. Most common reason: (.*?) A few will be tried again in an hour\.$/s.exec(lastError);

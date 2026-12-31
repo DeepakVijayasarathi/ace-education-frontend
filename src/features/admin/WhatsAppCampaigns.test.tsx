@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { apiFetch } from "@/lib/api";
 import WhatsAppCampaigns from "./WhatsAppCampaigns";
-import { DEMO_GROUPS, DEMO_OVERVIEW, DEMO_TEMPLATES, STARTERS, previewText, templateName, templateProblem, unknownTokens, waitingText } from "./whatsappCampaignShared";
+import { DEMO_GROUPS, DEMO_MESSAGES, DEMO_OVERVIEW, DEMO_TEMPLATES, STARTERS, previewText, templateName, templateProblem, unknownTokens, waitingText } from "./whatsappCampaignShared";
 
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
@@ -201,6 +201,33 @@ describe("WhatsAppCampaigns", () => {
   it("keeps unfilled blanks visible in the preview", () => {
     expect(previewText("Hi {{1}}, {{2}}", { "1": "{parent_name} ji" })).toBe("Hi Meera ji, {{2}}");
     expect(unknownTokens("{parent_name} {amount}", "Once", "Leads")).toEqual(["amount"]);
+  });
+});
+
+describe("people in a campaign", () => {
+  const person = (n: number, change: object) => ({ ...DEMO_MESSAGES[1], id: `p${n}`, name: `Person ${n}`, phone: `9198000${1000 + n}`, status: "Pending", ...change });
+  const limit = "This message was not delivered to maintain healthy ecosystem engagement.";
+  const people = Array.from({ length: 60 }, (_, i) => person(i, i >= 57 ? { status: "Failed", error: limit } : {}));
+
+  it("filters by status, pages the list and starts each filter on page 1", async () => {
+    fetchApi.mockImplementation(async (path: string) => (path.includes("/messages") ? people : path.endsWith("/templates") ? DEMO_TEMPLATES : DEMO_OVERVIEW));
+    show();
+    await screen.findByText("New Year holiday notice");
+    fireEvent.click(screen.getAllByRole("button", { name: "See people" })[0]);
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(await dialog.findByText("Showing 1–25 of 60")).toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("button", { name: "Next page" }));
+    expect(dialog.getByText("Showing 26–50 of 60")).toBeInTheDocument();
+
+    fireEvent.click(dialog.getByRole("button", { name: "Waiting (57)" }));
+    expect(dialog.getByText("Showing 1–25 of 57")).toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("button", { name: "Failed (3)" }));
+    expect(dialog.getByText("Showing 1–3 of 3")).toBeInTheDocument();
+    expect(dialog.getAllByText(/limit for marketing messages/).length).toBeGreaterThan(0);
+    expect(dialog.getByRole("button", { name: "Read (0)" })).toBeDisabled();
+
+    fireEvent.change(dialog.getByPlaceholderText("Search by name or number…"), { target: { value: "person 58" } });
+    expect(dialog.getByText("Showing 1–1 of 1")).toBeInTheDocument();
   });
 });
 

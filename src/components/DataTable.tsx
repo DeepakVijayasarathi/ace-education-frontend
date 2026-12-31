@@ -33,6 +33,8 @@ interface DataTableProps<T> {
   toolbar?: ReactNode;
   onRowClick?: (row: T) => void;
   pageSize?: number;
+  /** Opt-in, for a table inside a dialog: rows scroll in their own box under a fixed heading row, so the page buttons stay in view. */
+  scrollRows?: boolean;
   emptyTitle?: string;
   emptyDescription?: string;
   /**
@@ -88,6 +90,7 @@ export function DataTable<T>({
   toolbar,
   onRowClick,
   pageSize = 8,
+  scrollRows,
   emptyTitle = "No records found",
   emptyDescription = "Try adjusting your search or filters.",
   selectable,
@@ -291,7 +294,7 @@ export function DataTable<T>({
               the first two ends up hidden off-screen with no affordance to reach it) — below
               sm, each row becomes a card instead. Column defs are reused as-is (header + render),
               so every DataTable consumer gets this for free with no per-screen change. */}
-          <div className="flex flex-col gap-3 sm:hidden">
+          <div className={cn("flex flex-col gap-3 sm:hidden", scrollRows && "max-h-[45dvh] overflow-y-auto")}>
             {pageRows.map((row) => {
               const [primary, ...rest] = columns;
               // An actions column conventionally has no header text (e.g. header: "") —
@@ -360,7 +363,11 @@ export function DataTable<T>({
           <div
             ref={frameRef}
             data-more-right={scrollShadow.right || undefined}
-            className="relative hidden overflow-hidden rounded-xl border border-border bg-card sm:block"
+            className={cn(
+              "relative hidden overflow-hidden rounded-xl border border-border bg-card sm:block",
+              // The last child is <Table>'s own scrolling wrapper.
+              scrollRows && "[&>div:last-child]:max-h-[45dvh] [&>div:last-child]:overflow-y-auto [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-[5] [&_thead]:bg-muted"
+            )}
           >
             {/* Edge fades: pointer-events-none so they never intercept clicks/scroll on
                 the real content underneath, and sized to roughly a column's worth of
