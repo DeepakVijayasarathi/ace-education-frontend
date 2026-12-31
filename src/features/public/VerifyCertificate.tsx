@@ -27,7 +27,7 @@ export default function VerifyCertificate() {
         <Logo className="mb-6 justify-center" />
         <h1 className="text-center text-xl font-semibold text-brand-ink">Check a certificate</h1>
         <form onSubmit={submit} className="mt-4 flex gap-2">
-          <Input aria-label="Certificate code" placeholder="Certificate code" maxLength={32} value={typed} onChange={(e) => setTyped(e.target.value)} />
+          <Input required aria-label="Certificate code" placeholder="Certificate code" maxLength={32} value={typed} onChange={(e) => setTyped(e.target.value)} />
           <Button type="submit">Check</Button>
         </form>
         {code && <Result key={code} code={code} />}

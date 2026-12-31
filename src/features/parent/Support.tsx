@@ -3,7 +3,6 @@ import { useSearchParams } from "react-router-dom";
 import { ChevronRight, LifeBuoy, Loader2, MessageSquarePlus } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
-import { InlineAlert } from "@/components/InlineAlert";
 import { SupportTicketThread, TicketStatusBadge } from "@/components/SupportTicketThread";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -29,20 +28,17 @@ import { useSession } from "@/state/session";
 import { toast } from "@/hooks/use-toast";
 import { apiEnabled, userMessage } from "@/lib/api";
 
-const NO_CHILD = "none";
-
 /**
- * Parent "Help & Support": raise a ticket for any concern and follow the conversation with
+ * Student "Help & Support": raise a ticket for any concern and follow the conversation with
  * the Relationship Manager team here — the portal replaces WhatsApp/phone contact with the team.
  */
 export default function ParentSupport() {
-  const { children, childrenError, reloadChildren } = useSession();
+  const { children } = useSession();
   const { data: tickets, loading, error, reload } = useApiData(() => listMySupportTickets(), [] as ApiSupportTicketSummary[]);
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [creating, setCreating] = useState(false);
   const [category, setCategory] = useState<SupportTicketCategory | "">("");
-  const [childId, setChildId] = useState<string>(NO_CHILD);
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -58,7 +54,6 @@ export default function ParentSupport() {
 
   function resetForm() {
     setCategory("");
-    setChildId(children.length === 1 ? children[0].id : NO_CHILD);
     setSubject("");
     setMessage("");
   }
@@ -76,7 +71,7 @@ export default function ParentSupport() {
         category,
         subject: subject.trim(),
         message: message.trim(),
-        childId: childId === NO_CHILD ? null : childId,
+        childId: children[0]?.id ?? null,
       });
       setCreating(false);
       toast({ variant: "success", title: `Ticket ${created.reference} raised`, description: "Our team will reply here — you'll also get an email." });
@@ -135,7 +130,7 @@ export default function ParentSupport() {
         }
       />
 
-      {loading ? (
+      {loading && tickets.length === 0 ? (
         <div className="flex justify-center py-16">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
@@ -181,30 +176,6 @@ export default function ParentSupport() {
                 </SelectContent>
               </Select>
             </div>
-            {childrenError && children.length === 0 && (
-              <InlineAlert variant="warning">
-                Could not load your children, so mention your child's name in the message.{" "}
-                <button type="button" className="underline" onClick={reloadChildren}>
-                  Retry
-                </button>
-              </InlineAlert>
-            )}
-            {children.length > 0 && (
-              <div className="grid gap-1.5">
-                <Label htmlFor="ticket-child">Which child? (optional)</Label>
-                <Select value={childId} onValueChange={setChildId}>
-                  <SelectTrigger id="ticket-child">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NO_CHILD}>Not about a specific child</SelectItem>
-                    {children.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
             <div className="grid gap-1.5">
               <Label htmlFor="ticket-subject">Subject</Label>
               <Input
@@ -226,6 +197,9 @@ export default function ParentSupport() {
                 onChange={(e) => setMessage(e.target.value)}
               />
             </div>
+            {(!category || !subject.trim() || !message.trim()) && (
+              <p className="text-xs text-muted-foreground">Choose a topic and fill in the subject and details to send your ticket.</p>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCreating(false)} disabled={submitting}>Cancel</Button>
@@ -247,7 +221,7 @@ export default function ParentSupport() {
                 </DialogTitle>
                 <DialogDescription>
                   {openTicket.reference} · {ticketCategoryLabel(openTicket.category)}
-                  {openTicket.childName ? ` · ${openTicket.childName}` : ""} · raised {formatTicketTime(openTicket.createdAtUtc)}
+                  {" "}· raised {formatTicketTime(openTicket.createdAtUtc)}
                 </DialogDescription>
               </DialogHeader>
               <SupportTicketThread

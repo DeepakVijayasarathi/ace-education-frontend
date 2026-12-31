@@ -1,4 +1,6 @@
+import { localToday } from "@/api/staffAttendance";
 import { apiFetch } from "@/lib/api";
+import { formatDate } from "@/lib/utils";
 import type { ApiClassSession } from "@/api/sessions";
 import type { Batch, BatchPaymentPlanType } from "@/types";
 
@@ -73,7 +75,7 @@ export type DisplayBatch = Batch & {
 };
 
 export function toFrontendBatch(batch: ApiBatch): DisplayBatch {
-  const upcoming = batch.status === "Active" && !!batch.startDate && batch.startDate > new Date().toISOString().slice(0, 10);
+  const upcoming = batch.status === "Active" && !!batch.startDate && batch.startDate > localToday();
   return {
     id: batch.id,
     name: batch.name,
@@ -88,7 +90,7 @@ export function toFrontendBatch(batch: ApiBatch): DisplayBatch {
     capacity: batch.capacity,
     enrolled: batch.enrolledCount,
     status: batch.status === "Dormant" || batch.status === "Archived" ? "dormant" : upcoming ? "upcoming" : "active",
-    schedule: batch.startDate ? `From ${batch.startDate}` : "Schedule pending",
+    schedule: batch.startDate ? `From ${formatDate(batch.startDate)}` : "Schedule pending",
     startDate: batch.startDate ?? "",
     paymentPlanType: batch.paymentPlanType,
     paymentAfterSessionsCount: batch.paymentAfterSessionsCount,

@@ -22,9 +22,9 @@ export function Toaster() {
           key={t.id}
           role="status"
           className={cn(
-            "pointer-events-auto flex w-full max-w-sm items-start gap-2.5 rounded-xl border px-4 py-3 shadow-xl backdrop-blur-md",
-            t.variant === "success" && "border-success/30 bg-success/10 text-success",
-            t.variant === "error" && "border-destructive/30 bg-destructive/10 text-destructive",
+            "pointer-events-auto flex w-full max-w-sm items-start gap-2.5 rounded-xl border px-4 py-3 shadow-xl",
+            t.variant === "success" && "border-success/50 bg-card text-success",
+            t.variant === "error" && "border-destructive/50 bg-card text-destructive",
             (!t.variant || t.variant === "default") && "border-border bg-card text-foreground"
           )}
         >
@@ -37,7 +37,7 @@ export function Toaster() {
           <button
             type="button"
             onClick={() => dismiss(t.id)}
-            className="shrink-0 opacity-60 transition-opacity hover:opacity-100"
+            className="relative shrink-0 opacity-60 transition-opacity before:absolute before:-inset-3 before:content-[''] hover:opacity-100"
             aria-label="Dismiss notification"
           >
             <X className="h-3.5 w-3.5" />

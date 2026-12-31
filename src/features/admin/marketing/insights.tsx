@@ -42,8 +42,10 @@ export function Ads({ leads }: { leads: Lead[] }) {
     .sort((a, b) => b.leads - a.leads);
 
   const ranked = channels.filter((c) => c.leads >= 5).sort((a, b) => b.winPct - a.winPct || b.hotPct - a.hotPct);
-  const best = ranked[0];
-  const worst = ranked.length > 1 ? ranked[ranked.length - 1] : null;
+  // "Best" needs at least one enrolment, and "worst" must really be behind the best.
+  const best = ranked[0]?.winPct > 0 ? ranked[0] : null;
+  const last = ranked[ranked.length - 1];
+  const worst = best && last.winPct < best.winPct ? last : null;
   const waiting = recent.filter((l) => l.tier === "hot" && l.status === "New").length;
   const paid = channels.filter((c) => PAID.includes(c.source));
   const budget = paid.reduce((sum, c) => sum + c.money, 0);
@@ -81,7 +83,7 @@ export function Ads({ leads }: { leads: Lead[] }) {
       </div>
 
       <h2 className="ad-h">What to do now</h2>
-      {!actions.length ? <Empty icon={Lightbulb} title="No suggestions yet" description="They appear once a channel has at least 5 enquiries." /> : (
+      {!actions.length ? <Empty icon={Lightbulb} title="No suggestions yet" description="They appear once a channel has at least 5 enquiries and someone has enrolled." /> : (
         <ol className="ad-actions">
           {actions.map(([tone, tag, title, text], i) => (
             <li key={tag} className={tone}><header><i>{i + 1}</i><span>{tag}</span></header><h3>{title}</h3><p>{text}</p></li>

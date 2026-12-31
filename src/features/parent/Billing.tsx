@@ -63,12 +63,9 @@ function BillingPage() {
     }
   }, []);
 
-  // Suspension is scoped per child (FeeSuspension.ChildId) — a sibling with fees current is
-  // never listed here just because another child on the account is suspended.
-  const suspendedChildNames = apiEnabled()
-    ? children.filter((c) => suspendedChildIds.includes(c.id)).map((c) => c.name)
-    : mockChildren.filter((c) => c.feeStatus === "suspended").map((c) => c.name);
-  const isAccountSuspended = suspendedChildNames.length > 0;
+  const isAccountSuspended = apiEnabled()
+    ? children.some((c) => suspendedChildIds.includes(c.id))
+    : mockChildren.some((c) => c.feeStatus === "suspended");
 
   // Cancelled invoices are neither paid nor owed — exclude them from what's "outstanding".
   const outstanding = invoices.filter((i) => i.status !== "paid" && i.status !== "cancelled");
@@ -95,7 +92,6 @@ function BillingPage() {
       sortable: true,
       accessor: (r) => r.id,
     },
-    { key: "child", header: "Child", render: (r) => r.childName, sortable: true, accessor: (r) => r.childName },
     {
       key: "course",
       header: "Course",
@@ -159,7 +155,7 @@ function BillingPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Account" title="Payments &amp; Billing" description="Invoices, receipts and secure Pay Now checkout for your family." />
+      <PageHeader eyebrow="Account" title="Payments &amp; Billing" description="Invoices, receipts and secure Pay Now checkout." />
 
       {apiEnabled() && invoicesError && (
         <InlineAlert variant="warning" className="mb-4">
@@ -178,14 +174,10 @@ function BillingPage() {
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
             <div>
               <p className="text-sm font-semibold text-destructive">
-                {suspendedChildNames.length > 1
-                  ? "Access is restricted across your account"
-                  : `Access restricted for ${suspendedChildNames[0]}`}
+                Your access is restricted
               </p>
               <p className="mt-0.5 text-sm text-foreground/80">
-                {suspendedChildNames.length > 1
-                  ? `Live classes and resources are paused for ${suspendedChildNames.join(", ")} until the outstanding fee is cleared. Pay now to restore full access instantly.`
-                  : "Live classes and resources are paused until the outstanding fee is cleared. Pay now to restore full access instantly."}
+                Live classes and resources are paused until the outstanding fee is cleared. Pay now to restore full access instantly.
               </p>
             </div>
           </div>
@@ -201,7 +193,7 @@ function BillingPage() {
       <Card className="mt-6">
         <CardHeader>
           <CardTitle>All Invoices</CardTitle>
-          <CardDescription>Every invoice raised for your children</CardDescription>
+          <CardDescription>Every invoice raised for you</CardDescription>
         </CardHeader>
         <CardContent>
           <DataTable
@@ -211,7 +203,7 @@ function BillingPage() {
             searchPlaceholder="Search invoices…"
             onRowClick={(r) => setDetail(r)}
             emptyTitle="No invoices yet"
-            emptyDescription="Invoices for your children's courses and subscriptions will appear here once raised."
+            emptyDescription="Invoices for your courses and subscriptions will appear here once raised."
             error={apiEnabled() ? invoicesError : null}
             onRetry={reloadInvoices}
           />
@@ -232,7 +224,7 @@ function BillingPage() {
                 <div key={inv.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border px-4 py-3">
                   <div>
                     <p className="text-sm font-semibold text-foreground">
-                      {inv.courseName} — {inv.childName}
+                      {inv.courseName}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       Issued on {formatDate(inv.issuedOn, "long")} · {inv.id}
@@ -250,7 +242,7 @@ function BillingPage() {
         open={payOpen}
         onOpenChange={setPayOpen}
         amount={payInvoice ? invoiceBalance(payInvoice) : 0}
-        invoiceLabel={payInvoice ? `${payInvoice.courseName} — ${payInvoice.childName}` : undefined}
+        invoiceLabel={payInvoice?.courseName}
         invoiceId={payInvoice?.apiId}
         currency={payInvoice?.currency}
         onInitiated={reloadInvoices}

@@ -9,13 +9,13 @@ import { useToast } from "@/hooks/use-toast";
 import { userMessage } from "@/lib/api";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { REFERRAL_STATUS } from "@/features/parent/Referrals";
-import { Card, Empty, Pill, Stat } from "./ui";
+import { Card, Empty, Loading, Pill, Stat } from "./ui";
 
 const KEY = "referral.cashback";
 
 export function ReferralAdmin() {
   const { toast } = useToast();
-  const { data: rows, error, reload } = useApiData<Referral[]>(listReferrals, []);
+  const { data: rows, loading, error, reload } = useApiData<Referral[]>(listReferrals, []);
   const settings = useApiData<ApiSetting[]>(getSettings, []);
   const saved = settings.data.find((s) => s.key === KEY)?.value ?? "";
   const [amount, setAmount] = useState<string | null>(null);
@@ -60,7 +60,9 @@ export function ReferralAdmin() {
         </form>
       </Card>
       <Card title="Referrals">
-        {!rows.length ? (
+        {loading && !rows.length ? (
+          <Loading />
+        ) : error ? null : !rows.length ? (
           <Empty icon={Gift} title="No referrals yet" description="Parents find their share link under “Refer a Friend”." />
         ) : (
           <div className="tbl-wrap">

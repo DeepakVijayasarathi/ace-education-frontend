@@ -280,7 +280,9 @@ export function DoubtChatbot({ role }: { role: Role }) {
 
       {open && (
         <Card
-          className="fixed bottom-[204px] right-4 z-50 flex flex-col overflow-hidden shadow-xl sm:bottom-[148px] sm:right-6"
+          // Never taller than the space under the top bar, nor wider than the phone; on a sideways
+          // phone it opens beside the round buttons, as there is no room above them.
+          className="pointer-events-auto fixed z-50 flex max-w-[calc(100vw-2rem)] flex-col overflow-hidden shadow-xl bottom-[204px] right-4 sm:bottom-[148px] sm:right-6 [@media(max-height:560px)]:bottom-4 [@media(max-height:560px)]:right-24 max-h-[calc(100dvh-284px)] sm:max-h-[calc(100dvh-228px)] [@media(max-height:560px)]:max-h-[calc(100dvh-88px)]"
           style={{ width: PANEL_WIDTH }}
         >
           <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-2">
@@ -292,7 +294,7 @@ export function DoubtChatbot({ role }: { role: Role }) {
             </Button>
           </div>
 
-          <div ref={scrollRef} className="flex max-h-80 flex-col gap-2 overflow-y-auto p-3">
+          <div ref={scrollRef} className="flex max-h-80 min-h-0 flex-col gap-2 overflow-y-auto p-3">
             {turns.map((turn) => (
               <div key={turn.id} className={cn("flex flex-col gap-1", turn.sender === "Bot" ? "items-start" : "items-end")}>
                 <div

@@ -33,7 +33,7 @@ describe("loading a parent's children", () => {
     fetchApi.mockReset();
   });
 
-  it("shows an error with Retry, not 'No child selected', and recovers", async () => {
+  it("shows an error with Retry, not the no-record message, and recovers", async () => {
     let failing = true;
     fetchApi.mockImplementation(async (path) => {
       if (path !== "/api/parent-portal/children") return [];
@@ -42,13 +42,13 @@ describe("loading a parent's children", () => {
     });
     show(<ParentRecordings />);
 
-    expect(await screen.findByText("Couldn't load your children")).toBeInTheDocument();
-    expect(screen.queryByText("No child selected")).not.toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load your details")).toBeInTheDocument();
+    expect(screen.queryByText("Your student record isn't ready yet")).not.toBeInTheDocument();
 
     failing = false;
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("No recordings yet")).toBeInTheDocument();
-    expect(screen.queryByText("Couldn't load your children")).not.toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load your details")).not.toBeInTheDocument();
   });
 
   it("tells failed classes and invoices apart from having none on the dashboard", async () => {

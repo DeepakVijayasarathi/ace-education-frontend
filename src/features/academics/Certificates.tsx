@@ -17,6 +17,7 @@ import {
   downloadCertificate, issueCertificate, listBatchStudents, listCertificates, revokeCertificate,
   type Certificate, type Student,
 } from "@/api/academics";
+import { localToday } from "@/api/staffAttendance";
 import { userMessage } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
 import { BatchPicker, useBatches } from "./BatchPicker";
@@ -98,7 +99,7 @@ function IssueDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
   const { batches, batchId, setBatchId } = useBatches();
   const [childId, setChildId] = useState("");
   const [title, setTitle] = useState("Certificate of Completion");
-  const [issuedOn, setIssuedOn] = useState(new Date().toISOString().slice(0, 10));
+  const [issuedOn, setIssuedOn] = useState(localToday());
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 

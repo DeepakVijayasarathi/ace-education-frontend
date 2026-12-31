@@ -397,7 +397,7 @@ body.app-skin [role="tab"] {
 body.app-skin [role="tab"][data-state="active"] {
   background: #ffd24a;
 }
-.dark body.app-skin :is(thead, [role="tab"]:not([data-state="active"]), :is(button, a).border-input.bg-background) {
+.dark body.app-skin :is(thead, [role="tab"]:not([data-state="active"]), :is(button, a).border-input.bg-background:not([role="combobox"])) {
   background-color: hsl(var(--muted));
   color: hsl(var(--foreground));
 }
@@ -543,6 +543,8 @@ body.app-skin main tbody tr:hover {
   max-width: 20rem;
   background: linear-gradient(var(--row-tint, transparent), var(--row-tint, transparent)), hsl(var(--card));
 }
+/* View-only accounts get no buttons in any row: don't pin an empty column over the last real one. */
+table:not(:has(td.dt-actions :is(button, a, select, span, p))) .dt-actions { position: static; }
 tbody tr:hover > .dt-actions { --row-tint: hsl(var(--muted) / 0.4); }
 body.app-skin thead .dt-actions { --row-tint: var(--tone-soft); }
 .dark body.app-skin thead .dt-actions { --row-tint: hsl(var(--muted)); }
@@ -594,6 +596,11 @@ body.app-skin .empty-state {
   --warning-foreground: 26 83% 14%;
   color: hsl(var(--foreground));
 }
+/* Charts print their axis labels in a fixed dark grey, unreadable on a dark card. */
+.dark body.app-skin .recharts-cartesian-axis-tick-value { fill: hsl(var(--muted-foreground)); }
+/* The chart library's hover box is white with inline colours: in dark mode its heading was white on white. */
+.dark body.app-skin .recharts-default-tooltip { background-color: hsl(var(--popover)) !important; color: hsl(var(--popover-foreground)); }
+.dark body.app-skin .recharts-tooltip-item { color: inherit !important; }
 /* Text on solid amber stays dark brown (bg-warning/90 and up count as solid). */
 .dark body.app-skin :is(.bg-warning, [class*="bg-warning/9"]) {
   --warning-foreground: 26 83% 12%;
@@ -667,5 +674,33 @@ body.app-skin :is(.text-muted-foreground\/70, .text-muted-foreground\/80) { colo
 @media (min-width: 1024px) and (max-width: 1799.98px) {
   html:is([data-text-size="large"], [data-text-size="xlarge"]) .grid:has(> .kpi-card + .kpi-card) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Two date or time boxes side by side don't fit a phone: they ran over each other and off the dialog. */
+@media (max-width: 479px) {
+  .grid-cols-2:has(> * > input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"])) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Touch screens. iPhones zoom the whole page when a field with text under 16px is tapped, and
+   small text links are hard to hit: give the fields 16px text and the links a taller tap area. */
+@media (pointer: coarse) {
+  body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):not([class*="text-lg"]):not([class*="text-xl"]):not([class*="text-2xl"]):not([class*="text-3xl"]) {
+    font-size: max(16px, 1rem);
+  }
+  :is([role="option"], [role^="menuitem"]) {
+    min-height: 2.5rem;
+  }
+  button.underline,
+  a[href^="tel:"] {
+    position: relative;
+  }
+  button.underline::before,
+  a[href^="tel:"]::before {
+    content: "";
+    position: absolute;
+    inset: -8px -6px;
   }
 }

@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { useToast } from "@/hooks/use-toast";
 import { InlineAlert } from "@/components/InlineAlert";
 import { EmptyState } from "@/components/EmptyState";
+import { ErrorState } from "@/components/ErrorState";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -91,6 +92,7 @@ export default function EmailTemplates() {
   const [previewLoading, setPreviewLoading] = useState(false);
 
   const subjectRef = useRef<HTMLInputElement>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const visualRef = useRef<RichTextEditorHandle>(null);
   const lastFocused = useRef<"subject" | "body" | "visual">("visual");
@@ -114,6 +116,14 @@ export default function EmailTemplates() {
   useEffect(() => {
     void reload(false);
   }, []);
+
+  // Below lg the editor sits under the list, so bring it into view after a tap.
+  function selectTemplate(id: string) {
+    setSelectedId(id);
+    if (!window.matchMedia("(min-width: 1024px)").matches) {
+      requestAnimationFrame(() => editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    }
+  }
 
   const selected = templates.find((t) => t.id === selectedId) ?? null;
 
@@ -203,12 +213,16 @@ export default function EmailTemplates() {
         description="Design the Subject and HTML body every automated system email sends from — changes apply the next time that email fires."
       />
 
-      {error && <InlineAlert variant="warning" className="mb-4">{error}</InlineAlert>}
+      {error && templates.length > 0 && <InlineAlert variant="warning" className="mb-4">{error}</InlineAlert>}
 
-      {loaded && templates.length === 0 ? (
+      {!loaded ? (
+        <p className="py-10 text-center text-sm text-muted-foreground">Loading templates…</p>
+      ) : error && templates.length === 0 ? (
+        <ErrorState title="Could not load email templates" description={error} onRetry={() => void reload(false)} />
+      ) : templates.length === 0 ? (
         <EmptyState icon={Mail} title="No email templates yet" description="Templates are seeded automatically when the API starts." />
       ) : (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[300px_1fr]">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
           <Card className="h-fit lg:sticky lg:top-20">
             <CardHeader>
               <CardTitle className="text-base">All Templates</CardTitle>
@@ -224,7 +238,7 @@ export default function EmailTemplates() {
                     {group.items.map((t) => (
                       <button
                         key={t.id}
-                        onClick={() => setSelectedId(t.id)}
+                        onClick={() => selectTemplate(t.id)}
                         className={cn(
                           "flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                           t.id === selectedId ? "bg-primary/10 font-semibold text-primary" : "text-foreground hover:bg-muted/60"
@@ -241,10 +255,10 @@ export default function EmailTemplates() {
           </Card>
 
           {selected ? (
-            <Card>
-              <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
+            <Card ref={editorRef} className="min-w-0 scroll-mt-20">
+              <CardHeader className="flex-col items-start justify-between gap-3 space-y-0 sm:flex-row">
                 <div>
-                  <CardTitle className="flex items-center gap-2">
+                  <CardTitle className="flex flex-wrap items-center gap-2">
                     {selected.name}
                     <Badge variant="outline" className="font-mono text-[10px]">
                       {selected.key}
@@ -270,7 +284,7 @@ export default function EmailTemplates() {
                         key={p}
                         type="button"
                         onClick={() => insertPlaceholder(p)}
-                        className="rounded-full border border-border bg-card px-2 py-0.5 font-mono text-[11px] text-foreground hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="rounded-full border border-border bg-card px-3 py-2 font-mono text-xs text-foreground sm:px-2 sm:py-0.5 sm:text-[11px] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {`{{${p}}}`}
                       </button>
@@ -319,6 +333,11 @@ export default function EmailTemplates() {
                   </TabsContent>
 
                   <TabsContent value="preview">
+                    {(subject !== selected.subject || htmlBody !== selected.htmlBody) && (
+                      <p className="mb-2 text-xs text-muted-foreground">
+                        This shows the last saved version. Save the template to see your changes here.
+                      </p>
+                    )}
                     <div className="overflow-hidden rounded-lg border border-border">
                       <div className="border-b border-border bg-muted/40 px-3 py-2 text-xs">
                         <span className="text-muted-foreground">Subject: </span>
@@ -353,7 +372,7 @@ export default function EmailTemplates() {
                   </TabsContent>
                 </Tabs>
 
-                <div className="flex items-center justify-between border-t border-border pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                   <p className="text-xs text-muted-foreground">
                     {savedAt
                       ? "Saved just now."

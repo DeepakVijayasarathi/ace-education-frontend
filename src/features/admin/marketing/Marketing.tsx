@@ -57,7 +57,7 @@ export default function Marketing() {
 
 function LeadScreens({ view }: { view: string }) {
   const { data: leads, loading, error, reload } = useApiData<Lead[]>(listLeads, DEMO_LEADS);
-  const { data: integrations } = useApiData<LeadIntegrations>(getLeadIntegrations, { meta: false, google: false, alerts: false });
+  const { data: integrations, error: sourcesError } = useApiData<LeadIntegrations>(getLeadIntegrations, { meta: false, google: false, alerts: false });
   const [selected, setSelected] = useState<{ id: string; bookDemo: boolean } | null>(null);
   const navigate = useNavigate();
   const entry = VIEWS[view];
@@ -70,6 +70,7 @@ function LeadScreens({ view }: { view: string }) {
     <>
       <PageHeader eyebrow="Marketing" title={title} description={description} actions={<Button variant="outline" onClick={reload}><RefreshCw /> Refresh</Button>} />
       {error && <InlineAlert variant="error" className="mb-4">{error}</InlineAlert>}
+      {view === "integrations" && sourcesError && !error && <InlineAlert variant="error" className="mb-4">Couldn&apos;t check what is connected: {sourcesError}</InlineAlert>}
       {loading && !leads.length ? (
         <Loading />
       ) : (

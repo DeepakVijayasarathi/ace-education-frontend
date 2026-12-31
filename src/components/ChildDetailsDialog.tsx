@@ -1,3 +1,4 @@
+import { localToday } from "@/api/staffAttendance";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -288,7 +289,7 @@ export function ChildDetailsDialog({
                 id="child-start-date"
                 type="date"
                 value={form.startDate}
-                min={new Date().toISOString().slice(0, 10)}
+                min={localToday()}
                 onChange={(e) => set("startDate", e.target.value)}
                 className="max-w-[200px]"
               />
@@ -385,7 +386,7 @@ export function ChildDetailsDialog({
                   id="child-dob"
                   type="date"
                   value={form.dateOfBirth}
-                  max={new Date().toISOString().slice(0, 10)}
+                  max={localToday()}
                   onChange={(e) => set("dateOfBirth", e.target.value)}
                 />
               </div>

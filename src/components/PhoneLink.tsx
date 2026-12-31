@@ -8,7 +8,7 @@ export function PhoneLink({ phone, className }: { phone?: string | null; classNa
     <a
       href={`tel:${phone.replace(/[^\d+]/g, "")}`}
       onClick={(e) => e.stopPropagation()}
-      className={cn("flex w-fit items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-primary hover:underline", className)}
+      className={cn("flex w-fit items-center gap-1.5 [@media(pointer:coarse)]:min-h-9 whitespace-nowrap text-sm font-semibold text-primary hover:underline", className)}
     >
       <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden />
       {phone}

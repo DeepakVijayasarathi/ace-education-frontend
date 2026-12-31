@@ -98,7 +98,7 @@ export default function StudentRecords() {
         accessor: (row) => row.admittedAtUtc,
         render: (row) => <span className="whitespace-nowrap text-sm">{formatDate(row.admittedAtUtc)}</span>,
       },
-      { key: "teacher", header: "Teacher", sortable: true, accessor: (row) => row.teachers ?? "", render: (row) => <p className="w-20 whitespace-normal text-sm">{row.teachers ?? "—"}</p> },
+      { key: "teacher", header: "Teacher", sortable: true, accessor: (row) => row.teachers ?? "", render: (row) => <p className="w-24 whitespace-normal [overflow-wrap:anywhere] text-sm">{row.teachers ?? "—"}</p> },
       {
         key: "batch",
         header: "Batch / Personal",

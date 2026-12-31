@@ -9,7 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useApiData } from "@/api/hooks";
 import { downloadCertificate, downloadReportCard, getChildResults, type ChildResults as Results } from "@/api/academics";
 import { userMessage } from "@/lib/api";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatTimeLabel } from "@/lib/utils";
 
 const EMPTY: Results = { childId: "", childName: "", reportCards: [], upcoming: [], certificates: [] };
 
@@ -40,7 +40,7 @@ function ResultsView({ childId }: { childId: string }) {
                 <li key={e.id} className="py-2 text-sm">
                   <p className="font-medium">{e.title} · {e.courseName}</p>
                   <p className="text-muted-foreground">
-                    {formatDate(e.scheduledOn)}{e.startTime ? ` at ${e.startTime.slice(0, 5)}` : ""} · {e.maxMarks} marks
+                    {formatDate(e.scheduledOn)}{e.startTime ? ` at ${formatTimeLabel(e.startTime.slice(0, 5))}` : ""} · {e.maxMarks} marks
                   </p>
                   {e.syllabus && <p className="whitespace-pre-line text-muted-foreground">{e.syllabus}</p>}
                 </li>
@@ -52,7 +52,7 @@ function ResultsView({ childId }: { childId: string }) {
       {data.reportCards.map((card) => (
         <Card key={card.batchId}>
           <CardContent className="pt-6">
-            <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
               <div>
                 <h2 className="font-semibold">{card.courseName} · {card.batchName}</h2>
                 <p className="text-sm text-muted-foreground">
@@ -65,18 +65,18 @@ function ResultsView({ childId }: { childId: string }) {
             </div>
             <Table>
               <TableHeader>
-                <TableRow><TableHead>Exam</TableHead><TableHead>Marks</TableHead><TableHead>Grade</TableHead></TableRow>
+                <TableRow><TableHead className="px-2 sm:px-4">Exam</TableHead><TableHead className="px-2 sm:px-4">Marks</TableHead><TableHead className="px-2 sm:px-4">Grade</TableHead></TableRow>
               </TableHeader>
               <TableBody>
                 {card.rows.map((r) => (
                   <TableRow key={r.examId}>
-                    <TableCell>
+                    <TableCell className="whitespace-normal px-2 sm:px-4">
                       <p className="font-medium">{r.title}</p>
                       <p className="text-xs text-muted-foreground">{formatDate(r.scheduledOn)}</p>
                       {r.remarks && <p className="text-xs text-muted-foreground">{r.remarks}</p>}
                     </TableCell>
-                    <TableCell>{r.absent ? "Absent" : `${r.marks}/${r.maxMarks}`}</TableCell>
-                    <TableCell>{r.grade}</TableCell>
+                    <TableCell className="px-2 sm:px-4">{r.absent ? "Absent" : `${r.marks}/${r.maxMarks}`}</TableCell>
+                    <TableCell className="px-2 sm:px-4">{r.grade}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

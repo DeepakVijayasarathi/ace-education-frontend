@@ -46,7 +46,7 @@ export default function DeleteAccount({ kind }: { kind: "parent" | "teacher" }) 
   return (
     <div className="max-w-2xl">
       <PageHeader title="Delete my account" description="Ask us to permanently delete your account. Our team reviews each request." />
-      {(error || actionError) && <InlineAlert variant="error" className="mb-4">{actionError ?? error}</InlineAlert>}
+      {error && <InlineAlert variant="error" className="mb-4">{error}</InlineAlert>}
 
       <Card>
         <CardContent className="space-y-4 p-4 text-sm sm:p-6">
@@ -76,6 +76,7 @@ export default function DeleteAccount({ kind }: { kind: "parent" | "teacher" }) 
                 Deletion requested on {formatDate(data.requestedAtUtc)}. It is waiting for our team. You can keep using your account
                 until it is approved.
               </p>
+              {actionError && <InlineAlert variant="error">{actionError}</InlineAlert>}
               <Button variant="outline" disabled={busy} onClick={() => run(cancelMyDeletion)}>
                 Cancel my request
               </Button>
@@ -103,6 +104,8 @@ export default function DeleteAccount({ kind }: { kind: "parent" | "teacher" }) 
                   onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
                 />
               </div>
+              {/* Beside the button: at the top of the page it was out of sight on a phone. */}
+              {actionError && <InlineAlert variant="error">{actionError}</InlineAlert>}
               <Button type="submit" variant="destructive" disabled={pin.length !== 4 || busy}>
                 Request deletion
               </Button>

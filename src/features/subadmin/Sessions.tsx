@@ -292,7 +292,7 @@ export default function SubAdminSessions() {
               <CalendarClock className="h-[18px] w-[18px]" />
             </span>
             <div className="min-w-0">
-              <p className="truncate font-semibold text-foreground">{row.title}</p>
+              <p className="truncate font-semibold text-foreground sm:max-w-[14rem] sm:whitespace-normal" title={row.title}>{row.title}</p>
               <p className="text-xs capitalize text-muted-foreground">{row.type} class</p>
             </div>
           </div>
@@ -364,7 +364,7 @@ export default function SubAdminSessions() {
         header: "",
         render: (row) =>
           row.status === "completed" ? (
-            <div className="flex items-center justify-end gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 sm:min-w-[17rem] sm:justify-end">
               <Button
                 variant="outline"
                 size="sm"
@@ -391,7 +391,7 @@ export default function SubAdminSessions() {
               )}
             </div>
           ) : (
-            <div className="flex items-center justify-end gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 sm:min-w-[17rem] sm:justify-end">
               {canManage && canSetClassLink(row) && (
                 <Button
                   variant="outline"

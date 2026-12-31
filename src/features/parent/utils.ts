@@ -60,7 +60,7 @@ const JOINABLE_STATUSES: ClassSession["status"][] = ["scheduled", "demo"];
 // restrictive than that — a generous multi-hour grace period, not the exact scheduled length.
 const JOIN_WINDOW_GRACE_HOURS = 3;
 
-/** A class is joinable from 10 minutes before start until a generous grace period past it —
+/** A class is joinable at any time before it starts until a generous grace period past it —
  *  the backend is the real gatekeeper for anything more precise than that (see comment above). */
 export function isJoinable(session: ClassSession): boolean {
   if (!JOINABLE_STATUSES.includes(session.status)) return false;
@@ -86,6 +86,10 @@ export function isTeacherJoinable(session: ClassSession): boolean {
 }
 
 export function joinHint(session: ClassSession): string {
+  if (session.status === "cancelled") return "This class was cancelled";
+  if (session.status === "rescheduled") return "This class was moved to another time";
+  if (session.status === "holiday") return "No class on this day";
+  if (!JOINABLE_STATUSES.includes(session.status)) return "This class has ended";
   const minsUntil = minutesUntilStart(session);
   if (minsUntil <= -(JOIN_WINDOW_GRACE_HOURS * 60)) return "This class has ended";
   return "Ready to join";

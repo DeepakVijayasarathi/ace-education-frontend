@@ -323,7 +323,7 @@ export default function AdminSettings() {
           <TabsTrigger value="widgets" className="gap-1.5">
             <StickyNote className="h-4 w-4" /> Widgets
           </TabsTrigger>
-          <span className="mx-1 h-6 w-px shrink-0 self-center bg-border" aria-hidden />
+          <span className="mx-1 hidden h-6 w-px shrink-0 self-center bg-border lg:block" aria-hidden />
           <TabsTrigger value="menus" className="gap-1.5">
             <ListTree className="h-4 w-4" /> Menus
           </TabsTrigger>
@@ -485,7 +485,7 @@ export default function AdminSettings() {
               </div>
 
               <div className="flex items-center gap-5">
-                <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-dashed border-border bg-muted/30 p-2">
+                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-dashed border-border bg-muted/30 p-2">
                   <img src={values["brand.logoUrl"] || "/logo-icon.png"} alt="Brand logo" className="h-full w-full object-contain" />
                 </div>
                 <div>
@@ -508,6 +508,7 @@ export default function AdminSettings() {
                       className="h-10 w-14 cursor-pointer rounded-lg border border-input bg-background"
                     />
                     <Input placeholder="#7c3aed"
+                      aria-label="Primary brand color code"
                       value={brandColor}
                       onChange={(e) => setValue("brand.primaryColor", e.target.value)}
                       className="w-32 font-mono text-sm"
@@ -519,7 +520,7 @@ export default function AdminSettings() {
                         key={hex}
                         onClick={() => setValue("brand.primaryColor", hex)}
                         className={cn(
-                          "h-7 w-7 rounded-full border-2 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                          "h-9 w-9 rounded-full border-2 sm:h-7 sm:w-7 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                           brandColor === hex ? "border-foreground" : "border-transparent"
                         )}
                         style={{ backgroundColor: hex }}
@@ -540,6 +541,7 @@ export default function AdminSettings() {
                       className="h-10 w-14 cursor-pointer rounded-lg border border-input bg-background"
                     />
                     <Input placeholder="#f59e0b"
+                      aria-label="Accent color code"
                       value={accentColor}
                       onChange={(e) => setValue("brand.accentColor", e.target.value)}
                       className="w-32 font-mono text-sm"
@@ -551,7 +553,7 @@ export default function AdminSettings() {
                         key={hex}
                         onClick={() => setValue("brand.accentColor", hex)}
                         className={cn(
-                          "h-7 w-7 rounded-full border-2 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                          "h-9 w-9 rounded-full border-2 sm:h-7 sm:w-7 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                           accentColor === hex ? "border-foreground" : "border-transparent"
                         )}
                         style={{ backgroundColor: hex }}
@@ -966,14 +968,14 @@ function MenuManager() {
 
   return (
     <Card>
-      <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
+      <CardHeader className="items-start justify-between gap-3 space-y-0 sm:flex-row">
         <div>
           <CardTitle>Sidebar Menus</CardTitle>
           <CardDescription>Per-portal navigation items served from the database. Inactive items stay configured but are hidden.</CardDescription>
         </div>
         <div className="flex items-center gap-2">
           <Select value={portal} onValueChange={setPortal}>
-            <SelectTrigger className="w-40">
+            <SelectTrigger className="w-40" aria-label="Portal">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -1304,7 +1306,7 @@ function PayoutRatesManager() {
 
   return (
     <Card>
-      <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
+      <CardHeader className="items-start justify-between gap-3 space-y-0 sm:flex-row">
         <div>
           <CardTitle>Teacher Payout Rates</CardTitle>
           <CardDescription>
@@ -1552,7 +1554,7 @@ function LeaveAllowanceManager() {
 
   return (
     <Card>
-      <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
+      <CardHeader className="items-start justify-between gap-3 space-y-0 sm:flex-row">
         <div>
           <CardTitle>Class-Wise Cancellation Allowance</CardTitle>
           <CardDescription>
@@ -2118,7 +2120,7 @@ export function IntegrationsManager() {
 
   return (
     <Card>
-      <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
+      <CardHeader className="items-start justify-between gap-3 space-y-0 sm:flex-row">
         <div>
           <CardTitle>Connected Integrations</CardTitle>
           <CardDescription>
@@ -2286,10 +2288,10 @@ export function IntegrationsManager() {
                 {items.map((integration, i) => (
                   <div key={integration.id}>
                     {i > 0 && <Separator />}
-                    <div className="flex items-center justify-between gap-4 px-4 py-3">
-                      <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+                      <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
                         <span
-                          className="flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold"
                           style={{ backgroundColor: `${meta.color}1A`, color: meta.color }}
                         >
                           {integration.name[0]}

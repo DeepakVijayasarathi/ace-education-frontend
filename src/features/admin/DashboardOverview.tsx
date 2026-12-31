@@ -90,14 +90,14 @@ function Stat({ label, hint, value, growth, format = formatNumber, to, icon: Ico
       to={to}
       className="kpi-card group flex flex-col gap-2 rounded-2xl border border-border bg-card p-5 shadow-soft transition duration-200 hover:shadow-pop focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <div className="flex items-center gap-3">
+      <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
         <span className="kpi-icon flex h-14 w-14 shrink-0 items-center justify-center rounded-full">
           <Icon className="h-7 w-7" />
         </span>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-foreground">{label}</p>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-2xl font-bold text-foreground">{value === undefined ? "—" : format(shown)}</span>
+            <span className="text-xl font-bold text-foreground sm:text-2xl">{value === undefined ? "—" : format(shown)}</span>
             {growth !== null && growth !== undefined && (
               <span
                 title="Compared with last month"

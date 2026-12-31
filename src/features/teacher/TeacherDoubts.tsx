@@ -11,10 +11,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useApiData } from "@/api/hooks";
+import { useSession } from "@/state/session";
 import { apiEnabled, userMessage } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
 import { listChatEscalations, resolveChatEscalation, type ApiChatEscalation } from "@/api/chatbot";
 import { MOCK_CHAT_ESCALATIONS } from "@/data/chatbot";
+
+const DESCRIPTION = "Doubts the 'Ask a Doubt' chatbot couldn't match to an FAQ, forwarded here for a teacher to answer directly.";
 
 /**
  * Doubts the "Ask a Doubt" chatbot couldn't answer, routed here for a teacher to resolve.
@@ -22,8 +25,25 @@ import { MOCK_CHAT_ESCALATIONS } from "@/data/chatbot";
  * in this first pass (see ChatEscalation's own comment on the backend).
  */
 export default function TeacherDoubts() {
+  const { hasPermission } = useSession();
+  if (!hasPermission("Communication", "View")) {
+    return (
+      <div>
+        <PageHeader eyebrow="Teaching" title="Student Doubts" description={DESCRIPTION} />
+        <EmptyState
+          icon={MessageCircleQuestion}
+          title="Student doubts aren't turned on for your account"
+          description="Please ask the admin team if you need to answer them."
+        />
+      </div>
+    );
+  }
+  return <DoubtsPage />;
+}
+
+function DoubtsPage() {
   const { toast } = useToast();
-  const { data: fetchedEscalations, error: loadError, reload } = useApiData<ApiChatEscalation[]>(
+  const { data: fetchedEscalations, loading, error: loadError, reload } = useApiData<ApiChatEscalation[]>(
     () => listChatEscalations(),
     MOCK_CHAT_ESCALATIONS
   );
@@ -87,7 +107,7 @@ export default function TeacherDoubts() {
       header: "Doubt",
       render: (e) => (
         <div className="min-w-0">
-          <p className="truncate font-medium text-foreground" title={e.question}>{e.question}</p>
+          <p className="line-clamp-3 break-words font-medium text-foreground" title={e.question}>{e.question}</p>
           <p className="text-xs text-muted-foreground">Asked by {e.userName} · {formatDate(e.createdAtUtc)}</p>
         </div>
       ),
@@ -109,7 +129,7 @@ export default function TeacherDoubts() {
       header: "Doubt",
       render: (e) => (
         <div className="min-w-0">
-          <p className="truncate font-medium text-foreground" title={e.question}>{e.question}</p>
+          <p className="line-clamp-3 break-words font-medium text-foreground" title={e.question}>{e.question}</p>
           <p className="text-xs text-muted-foreground">Asked by {e.userName} · {formatDate(e.createdAtUtc)}</p>
         </div>
       ),
@@ -118,7 +138,7 @@ export default function TeacherDoubts() {
       key: "resolution",
       header: "Your resolution",
       render: (e) => (
-        <p className="max-w-md truncate text-xs text-muted-foreground" title={e.resolutionNote ?? undefined}>
+        <p className="line-clamp-4 max-w-md break-words text-xs text-muted-foreground" title={e.resolutionNote ?? undefined}>
           {e.resolutionNote || "—"}
         </p>
       ),
@@ -135,12 +155,12 @@ export default function TeacherDoubts() {
       <PageHeader
         eyebrow="Teaching"
         title="Student Doubts"
-        description="Doubts the 'Ask a Doubt' chatbot couldn't match to an FAQ, forwarded here for a teacher to answer directly."
+        description={DESCRIPTION}
       />
 
       {apiEnabled() && loadError && (
         <InlineAlert variant="warning" className="mb-4">
-          Could not reach the API ({loadError}).
+          Could not load the doubts ({loadError}).
         </InlineAlert>
       )}
       {notice && (
@@ -151,7 +171,9 @@ export default function TeacherDoubts() {
 
       <div className="mb-6">
         <h2 className="mb-2 text-base font-semibold text-foreground">Pending ({pending.length})</h2>
-        {pending.length === 0 && !loadError ? (
+        {pending.length === 0 && loading ? (
+          <p className="text-sm text-muted-foreground">Loading doubts…</p>
+        ) : pending.length === 0 && !loadError ? (
           <EmptyState icon={MessageCircleQuestion} title="Nothing pending" description="Every escalated doubt has been resolved." />
         ) : (
           <DataTable

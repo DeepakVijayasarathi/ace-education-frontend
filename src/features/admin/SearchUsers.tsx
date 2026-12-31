@@ -100,7 +100,7 @@ export default function SearchUsers() {
     if (debounced.length < MIN_QUERY_LENGTH) return [];
     const q = debounced.toLowerCase();
     return allStudents.filter(
-      (s) => s.name.toLowerCase().includes(q) || (s.guardianName ?? "").toLowerCase().includes(q)
+      (s) => [s.name, s.guardianName, s.loginId].some((v) => v?.toLowerCase().includes(q))
     );
   }, [allStudents, debounced]);
 
@@ -174,8 +174,8 @@ export default function SearchUsers() {
                             <div className="flex items-center gap-3">
                               <UserAvatar name={user.name} color={user.avatarColor} />
                               <div className="min-w-0">
-                                <p className="truncate font-semibold text-foreground">{user.name}</p>
-                                <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                                <p className="max-w-[9rem] whitespace-normal break-words font-semibold text-foreground sm:max-w-none">{user.name}</p>
+                                <p className="max-w-[9rem] whitespace-normal break-all text-xs text-muted-foreground sm:max-w-none">{user.email}</p>
                               </div>
                             </div>
                           </TableCell>
@@ -225,7 +225,10 @@ export default function SearchUsers() {
                                 <GraduationCap className="h-4 w-4" />
                               </AvatarFallback>
                             </Avatar>
-                            <p className="font-semibold text-foreground">{s.name}</p>
+                            <div className="min-w-0">
+                              <p className="font-semibold text-foreground">{s.name}</p>
+                              {s.loginId && <p className="text-xs text-muted-foreground">{s.loginId}</p>}
+                            </div>
                           </div>
                         </TableCell>
                         <TableCell className="text-muted-foreground">{s.grade || "—"}</TableCell>
@@ -236,7 +239,7 @@ export default function SearchUsers() {
                 </Table>
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
-                Students aren't separate login accounts — they're managed under their parent's account.
+                Each student signs in with their own Student ID and PIN. Open Users → Students to see or reset a PIN.
               </p>
             </div>
           )}

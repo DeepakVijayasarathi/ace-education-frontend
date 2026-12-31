@@ -275,8 +275,12 @@ export function FloatingNotes({ role }: { role: Role }) {
       {open && (
         <Card
           ref={panelRef}
-          className={cn("fixed z-50 flex flex-col overflow-hidden shadow-xl", !pos && "bottom-36 right-4 sm:bottom-[88px] sm:right-6")}
-          style={{ width: PANEL_WIDTH, ...(pos ? { left: pos.x, top: pos.y } : {}) }}
+          className={cn(
+            "pointer-events-auto fixed z-50 flex flex-col overflow-hidden shadow-xl max-h-[calc(100dvh-284px)] sm:max-h-[calc(100dvh-228px)] [@media(max-height:560px)]:max-h-[calc(100dvh-88px)]",
+            !pos && "bottom-[204px] right-4 sm:bottom-[148px] sm:right-6 [@media(max-height:560px)]:bottom-4 [@media(max-height:560px)]:right-24"
+          )}
+          // A spot remembered from a bigger window must not land off this screen.
+          style={{ width: PANEL_WIDTH, ...(pos ? { left: `max(0px, min(${pos.x}px, 100vw - ${PANEL_WIDTH + 8}px))`, top: `max(0px, min(${pos.y}px, 100dvh - 240px))` } : {}) }}
         >
           <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-2">
             {/* Only this label area is a drag handle — action buttons live outside it so a
@@ -290,7 +294,7 @@ export function FloatingNotes({ role }: { role: Role }) {
               <GripVertical className="h-3.5 w-3.5 text-muted-foreground" /> My Notes
             </span>
             <div className="flex items-center gap-1">
-              <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={addNote} aria-label="Add note">
+              <Button variant="ghost" size="sm" className="relative h-6 w-6 p-0" onClick={addNote} aria-label="Add note">
                 <Plus className="h-3.5 w-3.5" />
               </Button>
               <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => setOpen(false)} aria-label="Close">
@@ -299,7 +303,7 @@ export function FloatingNotes({ role }: { role: Role }) {
             </div>
           </div>
 
-          <div className="flex max-h-96 flex-col gap-2 overflow-y-auto p-3">
+          <div className="flex max-h-96 min-h-0 flex-col gap-2 overflow-y-auto p-3">
             {loadError && (
               <InlineAlert variant="error" className="text-xs">
                 Couldn't load your notes.{" "}

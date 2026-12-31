@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Loader2, Mail, MessageSquare, Send, Users2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, Mail, MessageSquare, Send, Users2 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { InlineAlert } from "@/components/InlineAlert";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -33,7 +34,7 @@ import {
   type ApiEmailHistoryItem,
   type EmailNotificationType,
 } from "@/api/reports";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 
 type Scope = "all" | "batch";
 
@@ -101,6 +102,8 @@ function ComposePanel({ canSend }: { canSend: boolean }) {
   const [body, setBody] = useState("");
   const [sent, setSent] = useState(false);
   const [sentCount, setSentCount] = useState<number | null>(null);
+  /** Final delivery counts; null when the server had not finished by the time we stopped waiting. */
+  const [outcome, setOutcome] = useState<{ success: number; failed: number } | null>(null);
   const [sending, setSending] = useState(false);
   const [sendProgress, setSendProgress] = useState<string | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -151,11 +154,14 @@ function ComposePanel({ canSend }: { canSend: boolean }) {
       const result = await sendBulkEmail({ subject, body, batchId: scope === "batch" ? batchId : undefined });
       setSendProgress(`0 of ${result.recipientCount}`);
       // Delivery runs in the background on the server; keep the spinner up until it's done.
-      const outcome = await waitForBulkEmailDelivery(subject, startedAt, (done, total) => setSendProgress(`${done} of ${total}`));
+      const delivery = await waitForBulkEmailDelivery(subject, startedAt, (done, total) => setSendProgress(`${done} of ${total}`));
       setSentCount(result.recipientCount);
+      setOutcome(delivery);
       setSent(true);
-      if (outcome && outcome.failed > 0) {
-        toast({ variant: "error", title: "Email sent with some failures", description: `Delivered to ${outcome.success} of ${result.recipientCount} recipient(s); ${outcome.failed} failed. See Bulk Email History.` });
+      if (delivery && delivery.failed > 0) {
+        toast({ variant: "error", title: delivery.success ? "Email sent with some failures" : "Email not delivered", description: `Delivered to ${delivery.success} of ${result.recipientCount} recipient(s); ${delivery.failed} failed. See Bulk Email History.` });
+      } else if (!delivery) {
+        toast({ variant: "default", title: "Still sending", description: "See Bulk Email History for the result." });
       } else {
         toast({ variant: "success", title: "Email sent", description: `Delivered to ${result.recipientCount} recipient(s).` });
       }
@@ -173,6 +179,7 @@ function ComposePanel({ canSend }: { canSend: boolean }) {
     setSent(false);
     // Otherwise the next message would show, and unlock Send on, the last one's count.
     setSentCount(null);
+    setOutcome(null);
     setSubject("");
     setBody("");
     setSendError(null);
@@ -188,17 +195,24 @@ function ComposePanel({ canSend }: { canSend: boolean }) {
     );
   }
 
+  const failed = outcome?.failed ?? 0;
+  // In demo mode nothing is polled, so there is no outcome to wait for.
+  const stillSending = usingApi && sent && !outcome;
+
   if (sent) {
     return (
       <Card className="mx-auto mt-5 max-w-lg">
         <CardContent className="flex flex-col items-center gap-4 p-10 text-center">
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-success/15 text-success">
-            <CheckCircle2 className="h-8 w-8" />
+          <span className={cn("flex h-16 w-16 items-center justify-center rounded-full", failed ? "bg-destructive/15 text-destructive" : "bg-success/15 text-success")}>
+            {failed ? <AlertTriangle className="h-8 w-8" /> : <CheckCircle2 className="h-8 w-8" />}
           </span>
           <div>
-            <h3 className="text-lg font-bold text-foreground">Email sent!</h3>
+            <h3 className="text-lg font-bold text-foreground">
+                {stillSending ? "Still sending…" : failed ? (outcome?.success ? "Some emails failed" : "Email not delivered") : "Email sent!"}
+              </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              &quot;{subject || "Untitled message"}&quot; was delivered to {recipientCount} recipient{recipientCount === 1 ? "" : "s"}.
+              &quot;{subject || "Untitled message"}&quot; {stillSending ? "is still going out" : "was delivered"} to {failed ? `${outcome?.success} of ${recipientCount}` : recipientCount} recipient{recipientCount === 1 ? "" : "s"}.
+                {(failed > 0 || stillSending) && " See Bulk Email History for details."}
             </p>
           </div>
           <Button onClick={handleComposeAnother}>
@@ -266,7 +280,7 @@ function ComposePanel({ canSend }: { canSend: boolean }) {
             />
           </div>
 
-          <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
+          <div className="flex flex-col items-start gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-muted-foreground">
               {countError ? (
                 <span role="alert" className="font-medium text-destructive">
@@ -286,7 +300,7 @@ function ComposePanel({ canSend }: { canSend: boolean }) {
                 </>
               )}
             </p>
-            <Button disabled={!subject.trim() || !body.trim() || sending || recipientCount === null} onClick={() => setSendConfirmOpen(true)}>
+            <Button disabled={!subject.trim() || !body.trim() || sending || !recipientCount} onClick={() => setSendConfirmOpen(true)}>
               {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               {sending ? `Sending${sendProgress ? ` ${sendProgress}` : ""}…` : "Send"}
             </Button>
@@ -401,14 +415,17 @@ function BulkEmailSubPanel() {
   const { data: history, loading, error, reload } = useApiData(getBulkEmailHistory, []);
   const [openBlastId, setOpenBlastId] = useState<string | null>(null);
   const [detail, setDetail] = useState<ApiBulkEmailBlastDetail | null>(null);
+  const [detailError, setDetailError] = useState<string | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
   function openBlast(row: ApiBulkEmailHistoryItem) {
     setOpenBlastId(row.id);
     setDetail(null);
+    setDetailError(null);
     setDetailLoading(true);
     getBulkEmailBlastDetail(row.id)
       .then(setDetail)
+      .catch((err: unknown) => setDetailError(userMessage(err, "Could not load this email.")))
       .finally(() => setDetailLoading(false));
   }
 
@@ -458,6 +475,7 @@ function BulkEmailSubPanel() {
     <>
       <DataTable
         data={history}
+        loading={loading && history.length === 0}
         columns={columns}
         rowKey={(row) => row.id}
         onRowClick={openBlast}
@@ -468,11 +486,6 @@ function BulkEmailSubPanel() {
         error={error}
         onRetry={reload}
       />
-      {loading && history.length === 0 && !error && (
-        <div className="flex justify-center py-10 text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" />
-        </div>
-      )}
 
       <Dialog open={openBlastId !== null} onOpenChange={(open) => !open && setOpenBlastId(null)}>
         <DialogContent className="max-w-2xl">
@@ -497,9 +510,9 @@ function BulkEmailSubPanel() {
               {detail.recipients.map((r) => (
                 <div key={r.id} className="rounded-lg border border-border p-3 text-sm">
                   <div className="flex items-center justify-between gap-3">
-                    <div>
+                    <div className="min-w-0">
                       <p className="font-medium text-foreground">{r.recipientName}</p>
-                      <p className="text-xs text-muted-foreground">{r.email}</p>
+                      <p className="break-all text-xs text-muted-foreground">{r.email}</p>
                     </div>
                     <Badge variant={STATUS_VARIANT[r.status]}>{r.status}</Badge>
                   </div>
@@ -520,6 +533,8 @@ function BulkEmailSubPanel() {
                 </div>
               ))}
             </div>
+          ) : detailError ? (
+            <InlineAlert variant="error">{detailError}</InlineAlert>
           ) : null}
 
           <DialogFooter>
@@ -588,6 +603,7 @@ function OtherEmailsSubPanel({ type }: { type?: EmailNotificationType }) {
     <>
       <DataTable
         data={emails}
+        loading={loading && emails.length === 0}
         columns={columns}
         rowKey={(row) => row.id}
         searchPlaceholder="Search by subject or recipient…"
@@ -599,11 +615,6 @@ function OtherEmailsSubPanel({ type }: { type?: EmailNotificationType }) {
         error={error}
         onRetry={reload}
       />
-      {loading && emails.length === 0 && !error && (
-        <div className="flex justify-center py-10 text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" />
-        </div>
-      )}
     </>
   );
 }

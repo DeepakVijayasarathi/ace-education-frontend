@@ -65,7 +65,7 @@ export default function SubAdminStoreInquiries() {
   const { hasPermission } = useSession();
   const canEdit = !apiEnabled() || hasPermission("Admission", "Edit");
   const live = apiEnabled();
-  const { data: inquiries, error, reload } = useApiData<ApiStoreInquiry[]>(() => listStoreInquiries(), DEMO_INQUIRIES);
+  const { data: inquiries, loading, error, reload } = useApiData<ApiStoreInquiry[]>(() => listStoreInquiries(), DEMO_INQUIRIES);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -99,7 +99,7 @@ export default function SubAdminStoreInquiries() {
         render: (row) => (
           <div>
             <p className="font-semibold text-foreground">{row.parentName}</p>
-            <p className="text-xs text-muted-foreground">{row.parentEmail} · {row.parentPhone}</p>
+            <p className="text-xs text-muted-foreground">{row.parentEmail} · <a href={`tel:${row.parentPhone}`} className="whitespace-nowrap hover:underline">{row.parentPhone}</a></p>
           </div>
         ),
       },
@@ -176,22 +176,14 @@ export default function SubAdminStoreInquiries() {
         description="Enroll Now submissions from the public course catalog (/store) — follow up to complete enrollment and payment."
       />
 
-      {live && error && (
-        <InlineAlert variant="warning" className="mb-4">
-          Could not load store inquiries ({error}).{" "}
-          <button type="button" className="underline" onClick={() => reload()}>
-            Retry
-          </button>
-        </InlineAlert>
-      )}
-
       {actionError && <InlineAlert variant="warning" className="mb-4">{actionError}</InlineAlert>}
 
-      {inquiries.length === 0 && !error ? (
+      {inquiries.length === 0 && !error && !loading ? (
         <EmptyState icon={ShoppingBag} title="No store inquiries yet" description="Submissions from the public course catalog will show up here." />
       ) : (
         <DataTable
           data={inquiries}
+          loading={loading && inquiries.length === 0}
           columns={columns}
           rowKey={(row) => row.id}
           searchPlaceholder="Search by parent or child name…"

@@ -24,6 +24,7 @@ import { useSession } from "@/state/session";
 import { useApiData } from "@/api/hooks";
 import { listTeacherOptions } from "@/api/batches";
 import { createDemoBooking, deleteDemoBooking, getDemoJoinLink, listDemoBookings, rescheduleDemoBooking, resendDemoLink, updateConversionStatus, type ApiDemoBooking } from "@/api/demoBookings";
+import { localToday } from "@/api/staffAttendance";
 import { formatDate, formatTimeLabel, getInitials, isValidEmail } from "@/lib/utils";
 import { displayEmail } from "@/lib/parentLogin";
 import { getUserTimeZoneAbbreviation, localToUtcIso, utcIsoToLocalDateTime } from "@/lib/datetime";
@@ -191,7 +192,7 @@ export default function AdmissionDemoScheduling() {
   // A demo can host more than two kids — extra children join by name only.
   const [extraChildren, setExtraChildren] = useState<string[]>([]);
   const [parents, setParents] = useState<DemoParentField[]>([blankParent()]);
-  const [date, setDate] = useState(apiEnabled() ? new Date().toISOString().slice(0, 10) : "2026-07-14");
+  const [date, setDate] = useState(apiEnabled() ? localToday() : "2026-07-14");
   const [time, setTime] = useState("16:00");
   const [teacherId, setTeacherId] = useState("");
   const [notes, setNotes] = useState("");
@@ -208,6 +209,7 @@ export default function AdmissionDemoScheduling() {
   const [resendingId, setResendingId] = useState<string | null>(null);
   // Tracks which row's "Copy Link" is in flight / just succeeded / just failed, per row.
   const [copyState, setCopyState] = useState<{ id: string; status: "copying" | "copied" | "failed" } | null>(null);
+  const [uncopiedLink, setUncopiedLink] = useState<{ childName: string; url: string } | null>(null);
   const [completeTarget, setCompleteTarget] = useState<DemoRow | null>(null);
   // Distinct from cancelTarget/"Cancel" above -- that just marks the lead NotInterested and
   // keeps it on the list (notifying invitees); this removes the row entirely and frees the
@@ -294,7 +296,7 @@ export default function AdmissionDemoScheduling() {
     date.length > 0 &&
     time.length > 0 &&
     // API mode auto-assigns a teacher when none is picked. The main parent's email is optional
-    // (client decision): a parent without one logs in with their mobile number and gets their PIN
+    // (client decision): a parent without one gets a Student ID and PIN
     // on WhatsApp. When given it must be well-formed.
     (apiEnabled() ? parents[0].email.trim().length === 0 || isValidEmail(parents[0].email) : teacherId.length > 0) &&
     parents.every((p) => p.name.trim().length > 0 && p.phone.trim().length > 0) &&
@@ -312,7 +314,7 @@ export default function AdmissionDemoScheduling() {
     setChildAge("");
     setExtraChildren([]);
     setParents([blankParent()]);
-    setDate(apiEnabled() ? new Date().toISOString().slice(0, 10) : "2026-07-14");
+    setDate(apiEnabled() ? localToday() : "2026-07-14");
     setTime("16:00");
     setTeacherId("");
     setNotes("");
@@ -322,7 +324,12 @@ export default function AdmissionDemoScheduling() {
 
   function handleSchedule() {
     setAttemptedSubmit(true);
-    if (!isValid || scheduling) return;
+    if (scheduling) return;
+    if (!isValid) {
+      // The form is taller than a phone screen: jump to the first field that needs fixing.
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('main [aria-invalid="true"]')?.focus());
+      return;
+    }
 
     if (apiEnabled()) {
       setScheduling(true);
@@ -421,10 +428,14 @@ export default function AdmissionDemoScheduling() {
     setCopyState({ id: row.id, status: "copying" });
     getDemoJoinLink(row.id)
       .then(async ({ shortUrl }) => {
-        if (!navigator.clipboard) {
-          throw new Error("Clipboard API unavailable");
+        try {
+          await navigator.clipboard.writeText(shortUrl);
+        } catch {
+          // Some phone browsers refuse; the link itself is fine, so show it.
+          setCopyState({ id: row.id, status: "failed" });
+          setUncopiedLink({ childName: row.childName, url: shortUrl });
+          return;
         }
-        await navigator.clipboard.writeText(shortUrl);
         setCopyState({ id: row.id, status: "copied" });
       })
       .catch((err: Error) => {
@@ -525,7 +536,8 @@ export default function AdmissionDemoScheduling() {
       },
       {
         key: "actions",
-        header: "Actions",
+        // No header text: on a phone DataTable then gives the buttons the full card width.
+        header: "",
         // This column is sticky (DataTable pins the last "Actions" column so it stays
         // reachable without scrolling) and .dt-actions caps it at max-w-20rem so it can
         // never grow wide enough to paint over the other columns' cells, which sit at
@@ -534,7 +546,7 @@ export default function AdmissionDemoScheduling() {
         // shrink-0 stops the browser's table auto-layout from squeezing/clipping a
         // button's label instead of wrapping it onto its own line.
         render: (row) => (
-          <div className="flex flex-wrap items-center gap-1.5 [&>*]:shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 sm:min-w-[17rem] [&>*]:shrink-0">
             {canEdit && (
               <Button
                 variant="outline"
@@ -733,7 +745,7 @@ export default function AdmissionDemoScheduling() {
               <Label htmlFor="childName">
                 Child Name <span className="text-destructive">*</span>
               </Label>
-              <Input id="childName" placeholder="e.g. Aanya Verma" value={childName} onChange={(e) => setChildName(e.target.value)} />
+              <Input id="childName" placeholder="e.g. Aanya Verma" value={childName} onChange={(e) => setChildName(e.target.value)} aria-invalid={attemptedSubmit && childName.trim().length === 0} />
               {attemptedSubmit && childName.trim().length === 0 && (
                 <p role="alert" className="text-xs text-destructive">Child name is required.</p>
               )}
@@ -756,7 +768,7 @@ export default function AdmissionDemoScheduling() {
 
           {/* A demo can host more than two kids — add each additional child by name. */}
           <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <Label className="text-sm">Additional children attending</Label>
               <Button type="button" variant="soft" size="sm" onClick={() => setExtraChildren((prev) => [...prev, ""])}>
                 <UserPlus className="h-3.5 w-3.5" /> Add another child
@@ -791,7 +803,7 @@ export default function AdmissionDemoScheduling() {
           </div>
 
           <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <Label className="text-sm">
                 Parents / Guardians to invite <span className="text-destructive">*</span>
               </Label>
@@ -825,7 +837,7 @@ export default function AdmissionDemoScheduling() {
                   </div>
                   <div className="flex flex-col gap-1">
                     <Input
-                      placeholder={apiEnabled() ? (idx === 0 ? "Email (optional - login by mobile if blank)" : "Email address (required)") : "Email address"}
+                      placeholder={apiEnabled() ? (idx === 0 ? "Email (optional)" : "Email address (required)") : "Email address"}
                       aria-label={`Parent/guardian ${idx + 1} email address${apiEnabled() && idx > 0 ? " (required)" : ""}`}
                       value={p.email}
                       onChange={(e) => updateParent(p.id, "email", e.target.value)}
@@ -893,7 +905,8 @@ export default function AdmissionDemoScheduling() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          {/* The API has nowhere to keep this note, so asking for it would silently lose it. */}
+          {!apiEnabled() && <div className="flex flex-col gap-1.5">
             <Label htmlFor="demoNotes">Notes for the teacher (optional)</Label>
             <Textarea
               id="demoNotes"
@@ -901,13 +914,13 @@ export default function AdmissionDemoScheduling() {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
-          </div>
+          </div>}
 
           <div className="flex items-center justify-end gap-2">
             <Button variant="outline" onClick={resetForm}>
               Clear
             </Button>
-            <Button disabled={!isValid || scheduling} onClick={handleSchedule}>
+            <Button disabled={scheduling} onClick={handleSchedule}>
               {scheduling ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarPlus className="h-4 w-4" />}{scheduling ? "Scheduling…" : "Schedule Demo"}
             </Button>
           </div>
@@ -1050,6 +1063,18 @@ export default function AdmissionDemoScheduling() {
       />
 
       {linkTarget && <ClassLinkDialog session={linkTarget} onClose={() => setLinkTarget(null)} onSaved={reloadRows} />}
+
+      <Dialog open={!!uncopiedLink} onOpenChange={(open) => !open && setUncopiedLink(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Copy this link</DialogTitle>
+            <DialogDescription>
+              Your browser didn't let us copy the join link for {uncopiedLink?.childName}'s demo. Copy it from here.
+            </DialogDescription>
+          </DialogHeader>
+          <Input readOnly aria-label="Join link" value={uncopiedLink?.url ?? ""} onFocus={(e) => e.target.select()} />
+        </DialogContent>
+      </Dialog>
 
       <EditDemoDialog
         bookingId={editTargetId}

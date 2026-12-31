@@ -254,7 +254,14 @@ export default function AdminDashboard() {
 
       {/* Charts grid */}
       <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <ChartCard title="Department Revenue" description="Share of revenue by department" loading={dashboardLoading} error={dashboardError}>
+        <ChartCard
+          title="Department Revenue"
+          description="Share of revenue by department"
+          loading={dashboardLoading}
+          error={dashboardError}
+          empty={departmentRevenue.every((d) => !d.value)}
+          emptyMessage="No revenue collected yet."
+        >
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
@@ -362,13 +369,16 @@ export default function AdminDashboard() {
         <ChartCard
           title="Attendance Trend"
           description="Weekly attendance rate, this month"
+          loading={dashboardLoading}
+          error={dashboardError}
           empty={attendanceTrend.length === 0}
         >
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={attendanceTrend} margin={{ left: -12, right: 12, top: 8, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
               <XAxis dataKey="week" tickLine={false} axisLine={false} fontSize={12} />
-              <YAxis domain={[80, 100]} tickLine={false} axisLine={false} fontSize={12} tickFormatter={(v) => `${v}%`} width={54} />
+              {/* From 0, so a week under 80% is still on the chart. */}
+              <YAxis domain={[0, 100]} tickLine={false} axisLine={false} fontSize={12} tickFormatter={(v) => `${v}%`} width={54} />
               <RTooltip formatter={(value: number) => [`${value}%`, "Attendance"]} contentStyle={{ borderRadius: 12, border: "1px solid hsl(var(--border))", fontSize: 12 }} />
               <Line type="monotone" dataKey="attendance" stroke={CHART_PALETTE[1]} strokeWidth={2.5} dot={{ r: 4, fill: CHART_PALETTE[1] }} />
             </LineChart>
@@ -379,6 +389,8 @@ export default function AdminDashboard() {
           title="Batch Occupancy by Course"
           description="Fill rate across active batches"
           className="lg:col-span-2"
+          loading={dashboardLoading}
+          error={dashboardError}
           empty={batchOccupancyByCourse.length === 0}
         >
           <ResponsiveContainer width="100%" height="100%">

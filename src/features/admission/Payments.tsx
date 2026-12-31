@@ -244,7 +244,7 @@ export default function AdmissionPayments() {
       },
       {
         key: "actions",
-        header: "Actions",
+        header: "",
         render: (row) => (
           <div className="flex flex-col items-end gap-1">
           <div className="flex items-center justify-end gap-1.5">

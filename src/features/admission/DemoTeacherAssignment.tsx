@@ -30,7 +30,7 @@ import {
 import { SESSIONS } from "@/data/sessions";
 import { TEACHERS } from "@/data/users";
 import { LEADS } from "./data";
-import { formatDate, getInitials } from "@/lib/utils";
+import { formatDate, formatTimeLabel, getInitials } from "@/lib/utils";
 import { utcIsoToLocalDateTime } from "@/lib/datetime";
 import { usePortalBase } from "@/lib/portalBase";
 
@@ -51,7 +51,7 @@ function apiBookingToPickerRow(booking: ApiDemoBooking): PickerRow {
     childName: booking.childName,
     parentName: booking.parentName,
     dateLabel: local ? formatDate(local.date) : "—",
-    timeLabel: local ? local.time : "—",
+    timeLabel: local ? formatTimeLabel(local.time) : "—",
     teacherId: booking.teacherProfileId ?? "",
     teacherName: booking.teacherName ?? "Unassigned",
   };
@@ -67,7 +67,7 @@ function mockPickerRows(): PickerRow[] {
         childName: lead?.childName ?? s.title.replace("Demo · ", ""),
         parentName: lead?.parentName ?? "—",
         dateLabel: formatDate(s.date),
-        timeLabel: s.startTime,
+        timeLabel: formatTimeLabel(s.startTime),
         teacherId: s.teacherId,
         teacherName: s.teacherName,
       };
@@ -268,7 +268,7 @@ export default function DemoTeacherAssignment() {
                     key={row.id}
                     type="button"
                     onClick={() => navigate(`${base}/demo-teacher-assignment/${row.id}`)}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl border border-border bg-card px-4 py-3 text-left transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     <div className="flex items-center gap-3">
                       <Avatar className="h-9 w-9">
@@ -316,7 +316,7 @@ export default function DemoTeacherAssignment() {
           {actionError && <InlineAlert variant="error" bordered>{actionError}</InlineAlert>}
 
           <Card>
-            <CardHeader className="flex-row items-center justify-between space-y-0">
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0">
               <div>
                 <CardTitle>{detail.childName}</CardTitle>
                 <CardDescription>

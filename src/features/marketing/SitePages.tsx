@@ -252,6 +252,8 @@ interface Field {
   required?: boolean;
   placeholder?: string;
   autoComplete?: string;
+  min?: number;
+  max?: number;
 }
 
 const INPUT = "h-11 w-full min-w-0 rounded-lg border border-brand-ink/20 bg-white px-3 text-base focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/20";
@@ -306,6 +308,8 @@ function LeadForm({ subject, fields, message, submitLabel }: { subject: string; 
               name={f.name}
               type={f.type ?? "text"}
               required={f.required}
+              min={f.min}
+              max={f.max}
               placeholder={f.placeholder}
               autoComplete={f.autoComplete}
               className={INPUT}
@@ -329,7 +333,7 @@ function LeadForm({ subject, fields, message, submitLabel }: { subject: string; 
           <Mail className="h-4 w-4" /> Send by email
         </button>
       </div>
-      <p className="mt-3 text-xs text-brand-ink/60" aria-live="polite">
+      <p className="mt-3 text-xs text-brand-ink/75" aria-live="polite">
         {sent
           ? "Your message is ready in WhatsApp or your email app. Press send there to reach us."
           : "We save your details to follow up, and open them in WhatsApp or your email app."}
@@ -375,7 +379,7 @@ export function Contact() {
               { name: "phone", label: "Phone Number", type: "tel", autoComplete: "tel", placeholder: "+91 98765 43210" },
               { name: "email", label: "Email Address", type: "email", required: true, autoComplete: "email", placeholder: "you@example.com" },
               { name: "city", label: "City", required: true, autoComplete: "address-level2", placeholder: "Enter your city" },
-              { name: "age", label: "Age of Student", type: "number", required: true, placeholder: "e.g. 6" },
+              { name: "age", label: "Age of Student", type: "number", min: 1, max: 99, required: true, placeholder: "e.g. 6" },
               { name: "country", label: "Country", required: true, autoComplete: "country-name", placeholder: "Enter your country" },
             ]}
           />

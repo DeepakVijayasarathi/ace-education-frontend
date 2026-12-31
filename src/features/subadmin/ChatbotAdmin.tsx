@@ -5,6 +5,7 @@ import { InlineAlert } from "@/components/InlineAlert";
 import { useToast } from "@/hooks/use-toast";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { EmptyState } from "@/components/EmptyState";
+import { ErrorState } from "@/components/ErrorState";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -78,7 +79,7 @@ function FaqManager() {
   const canCreate = !apiEnabled() || hasPermission("Communication", "Create");
   const canEdit = !apiEnabled() || hasPermission("Communication", "Edit");
   const canDelete = !apiEnabled() || hasPermission("Communication", "Delete");
-  const { data: faqs, error: loadError, reload } = useApiData<ApiChatFaq[]>(() => listAllFaqs(), MOCK_CHAT_FAQS);
+  const { data: faqs, loading, error: loadError, reload } = useApiData<ApiChatFaq[]>(() => listAllFaqs(), MOCK_CHAT_FAQS);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<ApiChatFaq | null>(null);
   const [form, setForm] = useState<SaveChatFaqRequest>(EMPTY_FORM);
@@ -154,7 +155,6 @@ function FaqManager() {
       toast({ variant: "success", title: "FAQ deleted" });
     } catch (err) {
       const message = userMessage(err, "Could not delete that FAQ.");
-      setNotice(message);
       toast({ variant: "error", title: "Couldn't delete FAQ", description: message });
     } finally {
       setDeleting(false);
@@ -167,7 +167,7 @@ function FaqManager() {
       header: "Question",
       render: (faq) => (
         <div className="min-w-0">
-          <p className="truncate font-medium text-foreground" title={faq.question}>{faq.question}</p>
+          <p className="break-words font-medium text-foreground sm:truncate" title={faq.question}>{faq.question}</p>
           {faq.category && <p className="text-xs text-muted-foreground">{faq.category}</p>}
         </div>
       ),
@@ -193,7 +193,7 @@ function FaqManager() {
               </Button>
             )}
             {canDelete && (
-              <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setDeleteTarget(faq)}>
+              <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setDeleteTarget(faq)} aria-label={`Delete "${faq.question}"`}>
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
             )}
@@ -214,7 +214,7 @@ function FaqManager() {
 
       {apiEnabled() && loadError && (
         <InlineAlert variant="warning" className="mb-4">
-          Could not reach the API ({loadError}).
+          {loadError}
         </InlineAlert>
       )}
       {notice && (
@@ -223,7 +223,7 @@ function FaqManager() {
         </InlineAlert>
       )}
 
-      {faqs.length === 0 && !loadError ? (
+      {faqs.length === 0 && !loadError && !loading ? (
         <EmptyState
           icon={MessageCircleQuestion}
           title="No FAQs yet"
@@ -239,6 +239,7 @@ function FaqManager() {
       ) : (
         <DataTable
           data={faqs}
+          loading={loading && faqs.length === 0}
           columns={columns}
           rowKey={(f) => f.id}
           searchPlaceholder="Search FAQs…"
@@ -316,7 +317,7 @@ function EscalationsPanel() {
   const { toast } = useToast();
   const { hasPermission } = useSession();
   const canResolve = !apiEnabled() || hasPermission("Communication", "Edit");
-  const { data: escalations, error: loadError, reload } = useApiData<ApiChatEscalation[]>(
+  const { data: escalations, loading, error: loadError, reload } = useApiData<ApiChatEscalation[]>(
     () => listChatEscalations(),
     MOCK_CHAT_ESCALATIONS
   );
@@ -345,7 +346,6 @@ function EscalationsPanel() {
       toast({ variant: "success", title: "Doubt resolved" });
     } catch (err) {
       const message = userMessage(err, "Could not resolve that doubt.");
-      setNotice(message);
       toast({ variant: "error", title: "Couldn't resolve doubt", description: message });
     } finally {
       setSaving(false);
@@ -358,7 +358,7 @@ function EscalationsPanel() {
       header: "Doubt",
       render: (e) => (
         <div className="min-w-0">
-          <p className="truncate font-medium text-foreground" title={e.question}>{e.question}</p>
+          <p className="break-words font-medium text-foreground sm:truncate" title={e.question}>{e.question}</p>
           <p className="text-xs text-muted-foreground">Asked by {e.userName} · {formatDate(e.createdAtUtc)}</p>
         </div>
       ),
@@ -373,7 +373,7 @@ function EscalationsPanel() {
       header: "Resolution",
       render: (e) =>
         e.status === "Resolved" ? (
-          <p className="max-w-xs truncate text-xs text-muted-foreground" title={e.resolutionNote ?? undefined}>
+          <p className="break-words text-xs text-muted-foreground sm:max-w-xs sm:truncate" title={e.resolutionNote ?? undefined}>
             {e.resolutionNote ? `${e.resolutionNote} — ${e.resolvedByName}` : `Resolved by ${e.resolvedByName}`}
           </p>
         ) : (
@@ -396,7 +396,7 @@ function EscalationsPanel() {
     <div>
       {apiEnabled() && loadError && (
         <InlineAlert variant="warning" className="mb-4">
-          Could not reach the API ({loadError}).
+          {loadError}
         </InlineAlert>
       )}
       {notice && (
@@ -405,11 +405,12 @@ function EscalationsPanel() {
         </InlineAlert>
       )}
 
-      {escalations.length === 0 && !loadError ? (
+      {escalations.length === 0 && !loadError && !loading ? (
         <EmptyState icon={MessageCircleQuestion} title="No escalations" description="Every doubt so far has matched an FAQ — nothing has needed a teacher yet." />
       ) : (
         <DataTable
           data={escalations}
+          loading={loading && escalations.length === 0}
           columns={columns}
           rowKey={(e) => e.id}
           searchPlaceholder="Search doubts…"
@@ -444,7 +445,15 @@ function EscalationsPanel() {
 }
 
 function AnalyticsPanel() {
-  const { data: stats } = useApiData(() => getChatbotUsageStats(), MOCK_CHATBOT_USAGE_STATS);
+  const { data: stats, loading, error, reload } = useApiData(() => getChatbotUsageStats(), MOCK_CHATBOT_USAGE_STATS, {
+    totalQuestions: 0,
+    answeredByBot: 0,
+    escalatedToTeacher: 0,
+    pendingEscalations: 0,
+    activeUsers: 0,
+    markedUnhelpful: 0,
+    topUnansweredQuestions: [],
+  });
 
   const tiles: { label: string; value: number }[] = [
     { label: "Questions asked", value: stats.totalQuestions },
@@ -455,13 +464,15 @@ function AnalyticsPanel() {
     { label: "Active users", value: stats.activeUsers },
   ];
 
+  if (apiEnabled() && error) return <ErrorState title="Could not load the chatbot numbers" description={error} onRetry={reload} />;
+
   return (
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
         {tiles.map((tile) => (
           <Card key={tile.label}>
             <CardContent className="pt-5">
-              <p className="text-2xl font-bold text-foreground">{tile.value}</p>
+              <p className="text-2xl font-bold text-foreground">{loading ? "…" : tile.value}</p>
               <p className="text-xs text-muted-foreground">{tile.label}</p>
             </CardContent>
           </Card>
@@ -477,7 +488,7 @@ function AnalyticsPanel() {
         </CardHeader>
         <CardContent>
           {stats.topUnansweredQuestions.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nothing escalated yet.</p>
+            <p className="text-sm text-muted-foreground">{loading ? "Loading…" : "Nothing escalated yet."}</p>
           ) : (
             <ul className="flex flex-col gap-2">
               {stats.topUnansweredQuestions.map((q) => (

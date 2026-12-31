@@ -107,13 +107,16 @@ export default function TeacherRecordings() {
 
       {usingApi && error && (
         <InlineAlert variant="warning" className="mt-4">
-          Could not load recordings ({error}).
+          Could not load recordings ({error}).{" "}
+          <button type="button" className="underline" onClick={() => load(1, true)}>
+            Retry
+          </button>
         </InlineAlert>
       )}
 
       {loading ? (
         <p className="mt-6 text-sm text-muted-foreground">Loading recordings…</p>
-      ) : rows.length === 0 ? (
+      ) : rows.length === 0 ? error ? null : (
         <EmptyState
           icon={Video}
           title="No recordings yet"

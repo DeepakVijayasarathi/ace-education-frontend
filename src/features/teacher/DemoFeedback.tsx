@@ -56,7 +56,7 @@ const MOCK_COURSE_OPTIONS = COURSES.filter((c) => c.type !== "demo").map((c) => 
 
 export default function TeacherDemoFeedback() {
   const { toast } = useToast();
-  const { data: apiFeedbacks, error: loadError, reload } = useApiData(
+  const { data: apiFeedbacks, loading, error: loadError, reload } = useApiData(
     () =>
       Promise.all([listMyDemoBookings(), listMyDemoFeedback()]).then(([bookings, submittedItems]) => [
         ...bookings.filter((b) => b.conversionStatus === "DemoScheduled").map(toAwaitingFeedback),
@@ -90,7 +90,9 @@ export default function TeacherDemoFeedback() {
       academicLevel: feedback.academicLevel,
       strengths: feedback.strengths,
       improvementAreas: feedback.improvementAreas,
-      recommendedCourse: feedback.recommendedCourse,
+      // A booking only knows the department: leave the course empty unless it is a real choice, or
+      // the box looked unanswered while the form still counted it as filled in.
+      recommendedCourse: courseOptions.some((c) => c.name === feedback.recommendedCourse) ? feedback.recommendedCourse : "",
       suggestedBatchType: feedback.suggestedBatchType,
       remarks: feedback.remarks,
     });
@@ -170,7 +172,9 @@ export default function TeacherDemoFeedback() {
           <h2 className="text-base font-semibold text-foreground">Pending ({pending.length})</h2>
         </div>
 
-        {pending.length === 0 ? (
+        {pending.length === 0 && (loading || loadError) ? (
+          loading && <p className="text-sm text-muted-foreground">Loading demo feedback…</p>
+        ) : pending.length === 0 ? (
           <EmptyState icon={CheckCircle2} title="All caught up" description="You have no pending demo feedback forms right now." />
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -184,7 +188,7 @@ export default function TeacherDemoFeedback() {
                   <Badge variant="warning">Pending</Badge>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-3 pt-0">
-                  <p className="text-sm text-muted-foreground">Demo held on {formatDate(f.demoDate, "long")}</p>
+                  <p className="text-sm text-muted-foreground">Demo on {formatDate(f.demoDate, "long")}</p>
                   <Button onClick={() => openForm(f)}>Complete feedback</Button>
                 </CardContent>
               </Card>
@@ -201,7 +205,9 @@ export default function TeacherDemoFeedback() {
           <h2 className="text-base font-semibold text-foreground">Submitted ({submitted.length})</h2>
         </div>
 
-        {submitted.length === 0 ? (
+        {submitted.length === 0 && (loading || loadError) ? (
+          loading && <p className="text-sm text-muted-foreground">Loading demo feedback…</p>
+        ) : submitted.length === 0 ? (
           <EmptyState
             icon={ClipboardCheck}
             title="No submitted feedback yet"
@@ -254,7 +260,7 @@ export default function TeacherDemoFeedback() {
               <DialogHeader>
                 <DialogTitle>Demo Feedback — {active.childName}</DialogTitle>
                 <DialogDescription>
-                  Parent: {active.parentName} · Demo held on {formatDate(active.demoDate, "long")}
+                  Parent: {active.parentName} · Demo on {formatDate(active.demoDate, "long")}
                 </DialogDescription>
               </DialogHeader>
 

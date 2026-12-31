@@ -46,8 +46,8 @@ export function InvoiceDetailDialog({
 
             <div className="grid grid-cols-2 gap-4 text-sm">
               <Field label="Student" value={invoice.childName} />
-              <Field label="Parent" value={invoice.parentName} />
-              <Field label="Department" value={invoice.department} />
+              {invoice.parentName && invoice.parentName !== "—" && <Field label="Parent" value={invoice.parentName} />}
+              {invoice.department && <Field label="Department" value={invoice.department} />}
               <Field label="Amount" value={formatCurrency(invoice.amount, invoice.currency)} />
               <Field label="Issued On" value={formatDate(invoice.issuedOn, "long")} />
               <Field label="Due On" value={formatDate(invoice.dueOn, "long")} />

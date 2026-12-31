@@ -13,6 +13,8 @@ import {
   type ManualAdmissionOptions,
   type ManualAdmissionResult,
 } from "@/api/demoBookings";
+import { toast } from "@/hooks/use-toast";
+import { localToday } from "@/api/staffAttendance";
 import { userMessage } from "@/lib/api";
 import { isValidEmail } from "@/lib/utils";
 import { realEmail } from "@/lib/parentLogin";
@@ -29,7 +31,7 @@ const NO_BATCH = "none";
 /**
  * "Admit manually" after a demo, for parents who don't use email and want everything on
  * WhatsApp. The counselor enters the details the parent's own enrollment form would have held;
- * the portal creates the parent login (mobile number + PIN when there's no email), the child and
+ * the portal creates the parent login (Student ID + PIN when there's no email), the child and
  * the first invoice, then shows the payment link and a ready-to-paste WhatsApp message.
  */
 export function ManualAdmissionDialog({ bookingId, onClose, onAdmitted }: ManualAdmissionDialogProps) {
@@ -85,7 +87,7 @@ export function ManualAdmissionDialog({ bookingId, onClose, onAdmitted }: Manual
     };
   }, [bookingId]);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localToday();
   const errors = {
     parentName: !parentName.trim(),
     parentPhone: parentEmail.trim() === "" && parentPhone.replace(/\D/g, "").length < 7,
@@ -100,6 +102,10 @@ export function ManualAdmissionDialog({ bookingId, onClose, onAdmitted }: Manual
 
   async function handleAdmit() {
     setAttempted(true);
+    if (hasErrors) {
+      // The form is taller than a phone screen: jump to the first field that needs fixing.
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('[role="dialog"] [aria-invalid="true"]')?.focus());
+    }
     if (!bookingId || hasErrors || saving) return;
     setSaving(true);
     setSaveError(null);
@@ -142,6 +148,7 @@ export function ManualAdmissionDialog({ bookingId, onClose, onAdmitted }: Manual
       setTimeout(() => setCopied((c) => (c === key ? null : c)), 2000);
     } catch {
       setCopied(null);
+      toast({ variant: "error", title: "Couldn't copy", description: "Select the text and copy it manually." });
     }
   }
 
@@ -198,7 +205,7 @@ export function ManualAdmissionDialog({ bookingId, onClose, onAdmitted }: Manual
               <div className="flex flex-col gap-1.5">
                 <Label>Payment link</Label>
                 <div className="flex gap-2">
-                  <Input readOnly value={result.paymentLinkUrl} onFocus={(e) => e.currentTarget.select()} />
+                  <Input readOnly aria-label="Payment link" value={result.paymentLinkUrl} onFocus={(e) => e.currentTarget.select()} />
                   {copyButton("link", result.paymentLinkUrl, "Copy")}
                 </div>
               </div>
@@ -214,7 +221,7 @@ export function ManualAdmissionDialog({ bookingId, onClose, onAdmitted }: Manual
                 <Label>WhatsApp message</Label>
                 {copyButton("msg", result.whatsAppMessage, "Copy message")}
               </div>
-              <Textarea readOnly rows={10} value={result.whatsAppMessage} className="text-xs" />
+              <Textarea readOnly aria-label="WhatsApp message" rows={10} value={result.whatsAppMessage} className="text-xs" />
             </div>
           </div>
         )}
@@ -230,7 +237,7 @@ export function ManualAdmissionDialog({ bookingId, onClose, onAdmitted }: Manual
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="ma-parent-phone">Mobile number</Label>
                 <Input placeholder="e.g. +91 98765 43210" id="ma-parent-phone" type="tel" value={parentPhone} onChange={(e) => setParentPhone(e.target.value)} aria-invalid={attempted && errors.parentPhone} />
-                {attempted && errors.parentPhone && <p className="text-xs font-medium text-destructive">Needed: it's the parent's login when there's no email.</p>}
+                {attempted && errors.parentPhone && <p className="text-xs font-medium text-destructive">Enter a mobile number (needed when there is no email).</p>}
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
@@ -239,7 +246,7 @@ export function ManualAdmissionDialog({ bookingId, onClose, onAdmitted }: Manual
               </Label>
               <Input placeholder="e.g. priya@example.com" id="ma-parent-email" type="email" value={parentEmail} onChange={(e) => setParentEmail(e.target.value)} aria-invalid={attempted && errors.parentEmail} />
               {attempted && errors.parentEmail && <p className="text-xs font-medium text-destructive">Enter a valid email address, or leave it blank.</p>}
-              {!parentEmail.trim() && <p className="text-xs text-muted-foreground">No email: the parent will log in with their mobile number and PIN.</p>}
+              {!parentEmail.trim() && <p className="text-xs text-muted-foreground">No email: you'll get a Student ID and PIN to send the parent on WhatsApp.</p>}
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">

@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { useApiData } from "@/api/hooks";
 import { deleteLessonPlan, getLessonOptions, listLessonPlans, saveLessonPlan, type LessonOptions, type LessonPlan } from "@/api/academics";
+import { localToday } from "@/api/staffAttendance";
 import { userMessage } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
 import { BatchPicker, useBatches } from "./BatchPicker";
@@ -110,7 +111,7 @@ function PlanDialog({ batchId, plan, onClose, onSaved }: { batchId: string; plan
   const [saved] = useState({
     classSessionId: plan?.classSessionId ?? null,
     levelId: plan?.levelId ?? null,
-    lessonDate: plan?.lessonDate ?? new Date().toISOString().slice(0, 10),
+    lessonDate: plan?.lessonDate ?? localToday(),
     title: plan?.title ?? "",
     objectives: plan?.objectives ?? "",
     activities: plan?.activities ?? "",

@@ -30,7 +30,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { PersonalMeetingButton } from "@/components/PersonalMeetingButton";
 import { KpiCard } from "@/components/KpiCard";
 import { MonthlyNumbersPanel } from "@/components/MonthlyNumbersPanel";
-import { ChartCard } from "@/components/ChartCard";
+import { ChartCard, shortLabel } from "@/components/ChartCard";
 import { SessionStatusBadge } from "@/components/StatusBadge";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
@@ -393,6 +393,7 @@ export default function FounderDashboard() {
                 fontSize={10}
                 interval={teacherUtilization.length > 12 ? Math.ceil(teacherUtilization.length / 12) - 1 : 0}
                 angle={-90}
+                tickFormatter={shortLabel}
                 textAnchor="end"
                 height={70}
               />
@@ -416,7 +417,7 @@ export default function FounderDashboard() {
             <LineChart data={summary.weeklyAttendanceTrend} margin={{ left: -12, right: 12, top: 8, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
               <XAxis dataKey="week" tickLine={false} axisLine={false} fontSize={12} />
-              <YAxis domain={[80, 100]} tickLine={false} axisLine={false} fontSize={12} tickFormatter={(v) => `${v}%`} width={54} />
+              <YAxis domain={[0, 100]} tickLine={false} axisLine={false} fontSize={12} tickFormatter={(v) => `${v}%`} width={54} />
               <RTooltip formatter={(value: number) => [`${value}%`, "Attendance"]} contentStyle={{ borderRadius: 12, border: "1px solid hsl(var(--border))", fontSize: 12 }} />
               <Line type="monotone" dataKey="attendance" stroke={CHART_PALETTE[1]} strokeWidth={2.5} dot={{ r: 4, fill: CHART_PALETTE[1] }} />
             </LineChart>
@@ -466,7 +467,7 @@ export default function FounderDashboard() {
       <Card className="mt-6 p-5">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ backgroundColor: `${CHART_PALETTE[0]}1A`, color: CHART_PALETTE[0] }}>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: `${CHART_PALETTE[0]}1A`, color: CHART_PALETTE[0] }}>
               <Clock className="h-[18px] w-[18px]" />
             </span>
             <div>

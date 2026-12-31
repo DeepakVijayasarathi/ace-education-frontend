@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LeaveCancellationReport } from "./LeaveCancellationReport";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
+import { localToday } from "@/api/staffAttendance";
 import { apiEnabled, userMessage } from "@/lib/api";
 import { useApiData } from "@/api/hooks";
 import { listLeave, reviewLeave, toFrontendLeave, type ApiLeaveStatus } from "@/api/academicOps";
@@ -95,7 +96,7 @@ export default function AdminLeave() {
     setLeaves((prev) => prev.map((l) => (l.id === target.id ? { ...l, status: approve ? "approved" : "rejected" } : l)));
   }
 
-  const today = usingApi ? new Date().toISOString().slice(0, 10) : "2026-07-09";
+  const today = usingApi ? localToday() : "2026-07-09";
   const pendingCount = leaves.filter((l) => l.status === "pending").length;
   // l.date is only the leave's *start* -- comparing that alone against today undercounts a
   // long leave that started in the past but hasn't ended yet (e.g. a month-long leave a week

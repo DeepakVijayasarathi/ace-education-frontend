@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { apiEnabled, userMessage } from "@/lib/api";
+import { ROLE_META } from "@/lib/roles";
 import { useSession } from "@/state/session";
 import { getMyAccount, getMyMeetingRoomShortLink, updateMyAccount } from "@/api/account";
 import { changePin } from "@/api/auth";
@@ -31,7 +32,9 @@ export function AccountDialog({
   onOpenChange: (open: boolean) => void;
   initialTab?: "profile" | "preferences" | "pin";
 }) {
-  const { userName, setUserName, setTimeZoneId: setSessionTimeZoneId } = useSession();
+  const { userName, setUserName, setTimeZoneId: setSessionTimeZoneId, homePath } = useSession();
+  // The API only says "SubAdmin" for every office account; the portal tells which one it is.
+  const portalMeta = Object.values(ROLE_META).find((m) => m.homePath === homePath);
   const live = apiEnabled();
 
   const [tab, setTab] = useState(initialTab);
@@ -179,7 +182,7 @@ export function AccountDialog({
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="acc-email">{role === "Student" ? "Student ID" : "Email"}</Label>
               <Input id="acc-email" value={email} readOnly className="bg-muted/50" />
-              <p className="text-xs text-muted-foreground">{role ? `Signed in as ${role}` : ""}</p>
+              <p className="text-xs text-muted-foreground">{role ? `Signed in as ${portalMeta?.shortLabel ?? role}` : ""}</p>
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="acc-phone">Phone</Label>

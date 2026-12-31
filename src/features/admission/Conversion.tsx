@@ -201,18 +201,23 @@ export default function AdmissionConversion() {
                             </div>
                           </div>
 
-                          <Badge variant="outline" className="w-fit gap-1 text-xs">
-                            <Sparkles className="h-3 w-3" /> {lead.recommendedCourse}
-                          </Badge>
+                          {lead.recommendedCourse !== "—" && (
+                            <Badge variant="outline" className="w-fit gap-1 text-xs">
+                              <Sparkles className="h-3 w-3" /> {lead.recommendedCourse}
+                            </Badge>
+                          )}
 
-                          <p className="text-xs text-muted-foreground">Last contacted {formatDate(lead.lastContactedOn)}</p>
+                          {/* The API only knows the demo's date; a direct admission has none. */}
+                          <p className="text-xs text-muted-foreground">
+                            {usingApi ? "Demo" : "Last contacted"} {lead.lastContactedOn ? formatDate(lead.lastContactedOn) : "not booked"}
+                          </p>
 
                           <Select
                             value={lead.conversionStage}
                             onValueChange={(v) => moveLead(lead.id, v as BoardStage)}
                             disabled={!canMove}
                           >
-                            <SelectTrigger className="h-8 text-xs">
+                            <SelectTrigger className="h-9 text-xs" aria-label={`Move ${lead.childName} to another stage`}>
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>

@@ -549,11 +549,11 @@ export default function AdminUsers() {
   const [selectedTeacherIds, setSelectedTeacherIds] = useState<Set<string>>(new Set());
   const [bulkConfirmIds, setBulkConfirmIds] = useState<string[] | null>(null);
   const [bulkSending, setBulkSending] = useState(false);
-  const [bulkResult, setBulkResult] = useState<string | null>(null);
+  const [bulkResult, setBulkResult] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function handleBulkResend(ids: string[]) {
     if (!apiEnabled()) {
-      setBulkResult(`Demo mode — no email actually sent to ${ids.length} user(s).`);
+      setBulkResult({ ok: true, text: `Demo mode — no email actually sent to ${ids.length} user(s).` });
       return;
     }
     setBulkSending(true);
@@ -570,7 +570,11 @@ export default function AdminUsers() {
         reasons.add(userMessage(err, "Could not send the email."));
       }
     }
-    setBulkResult(failed === 0 ? `Sent to all ${succeeded} selected user(s).` : `Sent to ${succeeded}, failed for ${failed}. ${[...reasons].join(" ")}`);
+    setBulkResult(
+      failed === 0
+        ? { ok: true, text: `Sent to all ${succeeded} selected user(s).` }
+        : { ok: false, text: `Sent to ${succeeded}, failed for ${failed}. ${[...reasons].join(" ")}` }
+    );
     setBulkSending(false);
     setSelectedStudentIds(new Set());
     setSelectedTeacherIds(new Set());
@@ -780,6 +784,21 @@ export default function AdminUsers() {
     [canViewAnyone]
   );
 
+  function roleLabel(user: AppUser): string {
+    // A SubAdmin account may have a named preset applied (Management, Coordinator,
+    // etc.) — show that instead of the generic base-role label whenever one's set.
+    // A roleDefinitionId that doesn't resolve (e.g. a preset since excluded from this
+    // list, like "student") must NOT silently fall back to the generic label — that
+    // would misreport a zero-permission account as a full Parent Relationship Manager.
+    const preset = user.roleDefinitionId
+      ? addUserRoleOptions.find((o) => o.roleDefinitionId === user.roleDefinitionId)
+      : undefined;
+    if (user.role === "teacher") return "Teacher";
+    if (user.role === "admin") return "Admin";
+    if (user.role === "admission") return "Admission Team";
+    return user.roleDefinitionId && !preset ? "Custom preset" : (preset?.label ?? "Parent Relationship Manager");
+  }
+
   const staffColumns: DataTableColumn<AppUser>[] = useMemo(
     () => [
       ...userColumns.slice(0, 1),
@@ -788,23 +807,9 @@ export default function AdminUsers() {
         key: "role",
         header: "Role",
         render: (row) => {
-          // A SubAdmin account may have a named preset applied (Management, Coordinator,
-          // etc.) — show that instead of the generic base-role label whenever one's set.
-          // A roleDefinitionId that doesn't resolve (e.g. a preset since excluded from this
-          // list, like "student") must NOT silently fall back to the generic label — that
-          // would misreport a zero-permission account as a full Parent Relationship Manager.
-          const preset = row.roleDefinitionId
-            ? addUserRoleOptions.find((o) => o.roleDefinitionId === row.roleDefinitionId)
-            : undefined;
-          const label =
-            row.role === "admission"
-              ? "Admission Team"
-              : row.roleDefinitionId && !preset
-                ? "Custom preset"
-                : (preset?.label ?? "Parent Relationship Manager");
           return (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold capitalize text-foreground/80">
-              {label}
+              {roleLabel(row)}
             </span>
           );
         },
@@ -813,6 +818,7 @@ export default function AdminUsers() {
       { ...userColumns[4] },
       pinColumn,
     ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [userColumns, addUserRoleOptions, pinColumn]
   );
 
@@ -843,8 +849,8 @@ export default function AdminUsers() {
       )}
 
       {bulkResult && (
-        <InlineAlert variant="success" className="mb-4">
-          {bulkResult}
+        <InlineAlert variant={bulkResult.ok ? "success" : "warning"} className="mb-4">
+          {bulkResult.text}
         </InlineAlert>
       )}
 
@@ -866,7 +872,7 @@ export default function AdminUsers() {
             data={students}
             columns={studentColumns}
             rowKey={(row) => row.id}
-            searchPlaceholder="Search students by name…"
+            searchPlaceholder="Search by name or Student ID…"
             onRowClick={(row) => setDetailChild(row)}
             emptyTitle="No students enrolled yet"
             emptyDescription="Students appear here once their enrollment form is approved by the admission team."
@@ -970,7 +976,7 @@ export default function AdminUsers() {
                 </div>
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Role</p>
-                  <p className="mt-1 font-medium capitalize text-foreground">{detailUser.role}</p>
+                  <p className="mt-1 font-medium text-foreground">{roleLabel(detailUser)}</p>
                 </div>
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Status</p>
@@ -1292,7 +1298,7 @@ export default function AdminUsers() {
                   <div>
                     <DialogTitle>{detailChild.name}</DialogTitle>
                     <DialogDescription>
-                      {[detailChild.grade, detailChild.age ? `Age ${detailChild.age}` : ""].filter(Boolean).join(" · ")}
+                      {[(detailChild as StudentRow).loginId && `Student ID ${(detailChild as StudentRow).loginId}`, detailChild.grade, detailChild.age ? `Age ${detailChild.age}` : ""].filter(Boolean).join(" · ")}
                     </DialogDescription>
                   </div>
                 </div>
@@ -1441,6 +1447,9 @@ export default function AdminUsers() {
                       try {
                         await updateStudentNotes(detailChild.id, childNotes.trim());
                         setDetailChild(null);
+                        // Without this, reopening the profile showed the old notes and saving again wiped the new ones.
+                        reloadStudents();
+                        toast({ variant: "success", title: "Notes saved" });
                       } catch (err) {
                         // Dialog stays open so the typed notes aren't lost.
                         toast({ variant: "error", title: "Couldn't save the notes", description: userMessage(err, "Could not save the notes.") });

@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { cloneElement, isValidElement, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Loader2 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -14,6 +14,8 @@ import { COURSES } from "@/data/courses";
 import { cn } from "@/lib/utils";
 import { apiEnabled, userMessage } from "@/lib/api";
 import { useBrand } from "@/lib/branding";
+import { useLightBrandScope } from "@/lib/theme";
+import { PROGRAMS } from "@/features/marketing/content";
 import { useApiData } from "@/api/hooks";
 import { listCourseOptions } from "@/api/courses";
 import { submitPublicEnrollmentForm } from "@/api/parentPortal";
@@ -36,6 +38,12 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function phoneDigits(value: string): string {
   return value.replace(/\D/g, "");
+}
+
+/** Today as yyyy-MM-dd on the family's own clock. */
+function todayLocal(): string {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 }
 
 /** 10 local digits, or up to 13 with a country code (e.g. +91 98765 43210). */
@@ -116,6 +124,7 @@ function buildInitialForm(): EnrollmentForm {
  * corrections) — see EnrollmentService.ResubmitAsync on the backend.
  */
 export default function PublicEnrollment() {
+  useLightBrandScope();
   const { toast } = useToast();
   const brand = useBrand();
   const [params] = useSearchParams();
@@ -132,17 +141,22 @@ export default function PublicEnrollment() {
   const [form, setForm] = useState<EnrollmentForm>(buildInitialForm);
 
   // Real course catalogue in API mode; the mock list is demo-only.
-  const { data: apiCourseOptions } = useApiData(() => listCourseOptions(), []);
-  const courseOptions = useMemo(
+  const { data: apiCourseOptions, loading: coursesLoading } = useApiData(() => listCourseOptions(), []);
+  // Without that list (it needs a login today) offer the website's own programmes, otherwise a
+  // family cannot pick a course and so can never send the form.
+  const useWebsiteCourses = usingApi && !coursesLoading && apiCourseOptions.length === 0;
+  const courseOptions = useMemo<{ id: string; label: string; type?: "individual" | "group" }[]>(
     () =>
-      usingApi
+      useWebsiteCourses
+        ? PROGRAMS.map((p) => ({ id: p.title, label: p.title }))
+        : usingApi
         ? apiCourseOptions.map((c) => ({ id: c.id, label: c.name, type: c.type === "Individual" ? ("individual" as const) : ("group" as const) }))
         : COURSES.filter((c) => c.type !== "demo" && c.status === "active").map((c) => ({
             id: c.id,
             label: `${c.name} · ${c.category}`,
             type: c.type === "1:1" ? ("individual" as const) : ("group" as const),
           })),
-    [usingApi, apiCourseOptions]
+    [useWebsiteCourses, usingApi, apiCourseOptions]
   );
 
   const slotsPerDay = form.batchType === "group" ? GROUP_SLOTS_PER_DAY : 1;
@@ -150,9 +164,31 @@ export default function PublicEnrollment() {
   type FieldErrors = Partial<Record<keyof EnrollmentForm | "schedule" | "guardianContact", string>>;
   const [errors, setErrors] = useState<FieldErrors>({});
 
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // A new step (and the thank-you card) starts at its top, not where the last button was tapped.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [step, submitted]);
+
+  /** Shows the messages and brings the first one into view: on a phone it is often off screen. */
+  function showErrors(next: FieldErrors) {
+    setErrors(next);
+    requestAnimationFrame(() => {
+      const message = formRef.current?.querySelector<HTMLElement>('[role="alert"]');
+      message?.scrollIntoView?.({ block: "center" });
+      // "dob-error" belongs to the field "dob".
+      if (message?.id) document.getElementById(message.id.replace(/-error$/, ""))?.focus({ preventScroll: true });
+    });
+  }
+
   function update<K extends keyof EnrollmentForm>(key: K, value: EnrollmentForm[K]) {
     setForm((f) => ({ ...f, [key]: value }));
-    setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
+    setErrors((e) => ({
+      ...e,
+      [key]: undefined,
+      ...(key === "guardianPhone" || key === "guardianEmail" ? { guardianContact: undefined } : {}),
+    }));
   }
 
   function validateStep(target: number): FieldErrors {
@@ -188,7 +224,7 @@ export default function PublicEnrollment() {
         next.address = "Enter the full home address (street, city, PIN), or leave it blank.";
     } else {
       if (!form.courseInterest) next.courseInterest = "Select a course to continue.";
-      if (!form.batchType) next.batchType = "Select group or individual batch.";
+      if (!form.batchType) next.batchType = "Select Group or Personal.";
       if (!form.daysPerWeek) next.schedule = "Select how many days a week you'd like classes.";
       else if (form.preferredDays.length !== form.daysPerWeek)
         next.schedule = `Choose exactly ${form.daysPerWeek} preferred day${form.daysPerWeek === 1 ? "" : "s"} (${form.preferredDays.length} selected).`;
@@ -198,6 +234,7 @@ export default function PublicEnrollment() {
             ? `Choose ${slotsPerDay} different preferred time slots for each selected day.`
             : "Choose a preferred time for each selected day.";
       if (!form.startDate) next.startDate = "Choose the date you'd like classes to start.";
+      else if (form.startDate < todayLocal()) next.startDate = "The start date can't be in the past.";
       if (!form.consent) next.consent = "Please confirm the details and give consent to submit.";
     }
     return next;
@@ -215,8 +252,11 @@ export default function PublicEnrollment() {
 
   function handleNext() {
     const stepErrors = validateStep(step);
-    setErrors(stepErrors);
-    if (Object.values(stepErrors).some(Boolean)) return;
+    if (Object.values(stepErrors).some(Boolean)) {
+      showErrors(stepErrors);
+      return;
+    }
+    setErrors({});
     setStep((s) => s + 1);
   }
 
@@ -271,8 +311,8 @@ export default function PublicEnrollment() {
     for (const target of [0, 1, 2]) {
       const stepErrors = validateStep(target);
       if (Object.values(stepErrors).some(Boolean)) {
-        setErrors(stepErrors);
         setStep(target);
+        showErrors(stepErrors);
         return;
       }
     }
@@ -282,8 +322,10 @@ export default function PublicEnrollment() {
     setError(null);
     const orderedDays = SCHEDULE_DAYS.filter((d) => form.preferredDays.includes(d));
     const earliest = orderedDays.flatMap((d) => splitSlots(form.dayTimes[d])).sort()[0] ?? "";
+    // The admission screens only recognise a course by its id, so a website programme goes in the notes too.
+    const notes = useWebsiteCourses ? [`Course asked for: ${form.courseInterest}`, form.notes.trim()].filter(Boolean).join("\n") : form.notes;
     submitPublicEnrollmentForm(
-      { ...form, preferredDays: orderedDays, preferredTime: timeBucket(earliest), timeZoneId: familyZone },
+      { ...form, notes, preferredDays: orderedDays, preferredTime: timeBucket(earliest), timeZoneId: familyZone },
       {
         guardianName: form.guardianName,
         guardianEmail: form.guardianEmail.trim() || undefined,
@@ -307,6 +349,7 @@ export default function PublicEnrollment() {
 
   if (submitted) {
     return (
+      <div className="theme-light-scope min-h-screen bg-background [color-scheme:light]">
       <div className="mx-auto max-w-lg px-4 py-10">
         <Card className="p-6 text-center sm:p-8">
           <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-success/15 text-success">
@@ -321,10 +364,12 @@ export default function PublicEnrollment() {
           </Button>
         </Card>
       </div>
+      </div>
     );
   }
 
   return (
+    <div className="theme-light-scope min-h-screen bg-background [color-scheme:light]">
     <div className="mx-auto max-w-2xl px-4 py-10">
       <PageHeader
         eyebrow="Enrollment"
@@ -380,12 +425,13 @@ export default function PublicEnrollment() {
           </ol>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+          <form ref={formRef} noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
             {step === 0 && (
               <div className="flex flex-col gap-4">
                 <Field label="Student's full name" htmlFor="childName" required error={errors.childName}>
                   <Input
                     id="childName"
+                    maxLength={150}
                     required
                     value={form.childName}
                     onChange={(e) => update("childName", e.target.value)}
@@ -450,6 +496,7 @@ export default function PublicEnrollment() {
                   <Field label="Parent / guardian name" htmlFor="guardianName" required error={errors.guardianName}>
                     <Input
                       id="guardianName"
+                      autoComplete="name"
                       required
                       value={form.guardianName}
                       onChange={(e) => update("guardianName", e.target.value)}
@@ -474,6 +521,8 @@ export default function PublicEnrollment() {
                   <Field label="Contact number" htmlFor="guardianPhone" error={errors.guardianPhone}>
                     <Input
                       id="guardianPhone"
+                      type="tel"
+                      autoComplete="tel"
                       value={form.guardianPhone}
                       onChange={(e) => update("guardianPhone", e.target.value)}
                       placeholder="+91 98765 43210"
@@ -482,6 +531,7 @@ export default function PublicEnrollment() {
                   <Field label="Email" htmlFor="guardianEmail" error={errors.guardianEmail}>
                     <Input
                       id="guardianEmail"
+                      autoComplete="email"
                       type="email"
                       value={form.guardianEmail}
                       onChange={(e) => update("guardianEmail", e.target.value)}
@@ -507,6 +557,7 @@ export default function PublicEnrollment() {
                   <Field label="Emergency contact number" htmlFor="emergencyContactPhone" required error={errors.emergencyContactPhone}>
                     <Input
                       id="emergencyContactPhone"
+                      type="tel"
                       required
                       value={form.emergencyContactPhone}
                       onChange={(e) => update("emergencyContactPhone", e.target.value)}
@@ -673,7 +724,7 @@ export default function PublicEnrollment() {
                     id="startDate"
                     type="date"
                     required
-                    min={new Date().toISOString().slice(0, 10)}
+                    min={todayLocal()}
                     value={form.startDate}
                     onChange={(e) => update("startDate", e.target.value)}
                   />
@@ -713,7 +764,7 @@ export default function PublicEnrollment() {
                     recorded for learning and quality purposes, per {brand.name}'s terms.
                   </span>
                 </label>
-                {errors.consent && <p className="text-xs font-medium text-destructive">{errors.consent}</p>}
+                {errors.consent && <p role="alert" className="text-xs font-medium text-destructive">{errors.consent}</p>}
               </div>
             )}
 
@@ -742,6 +793,7 @@ export default function PublicEnrollment() {
         </CardContent>
       </Card>
     </div>
+    </div>
   );
 }
 
@@ -761,7 +813,7 @@ function Field({
   const errorId = `${htmlFor}-error`;
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={htmlFor} className={cn(error && "text-destructive")}>
+      <Label htmlFor={htmlFor} className={cn("leading-snug", error && "text-destructive")}>
         {label}
         {required && <span className="ml-0.5 text-destructive">*</span>}
       </Label>

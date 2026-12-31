@@ -55,7 +55,7 @@ export default function MyAttendance() {
   return (
     <div>
       <PageHeader eyebrow="Me" title="My Attendance" description="The days marked for you by your admin." />
-      <Input aria-label="Month" type="month" className="mb-4 w-44" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
+      <Input aria-label="Month" type="month" className="mb-4 w-52" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
 
       {loading ? (
         <Loader2 className="mx-auto my-12 h-6 w-6 animate-spin text-muted-foreground" />

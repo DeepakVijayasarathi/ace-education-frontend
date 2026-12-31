@@ -135,7 +135,8 @@ export default function TeacherStudents() {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="text-sm font-semibold text-foreground">{row.childName}</p>
-                      <p className="text-xs text-muted-foreground">Parent: {row.parentName}</p>
+                      {/* Students sign in themselves, so the account name is often the student's own. */}
+                      {row.parentName !== row.childName && <p className="text-xs text-muted-foreground">Parent: {row.parentName}</p>}
                     </div>
                     {irregular && (
                       <Badge variant="destructive" className="flex items-center gap-1">

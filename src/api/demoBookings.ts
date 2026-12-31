@@ -1,3 +1,4 @@
+import { utcIsoToLocalDateTime } from "@/lib/datetime";
 import { apiFetch, downloadFile } from "@/lib/api";
 import type { DemoFeedback } from "@/types";
 import type { ConversionStage, Lead } from "@/features/admission/data";
@@ -129,7 +130,7 @@ export function toApiConversionStatus(stage: ConversionStage): ApiConversionStat
 }
 
 export function toFrontendLead(booking: ApiDemoBooking): Lead {
-  const demoDate = booking.scheduledStartAtUtc ? booking.scheduledStartAtUtc.slice(0, 10) : "";
+  const demoDate = booking.scheduledStartAtUtc ? utcIsoToLocalDateTime(booking.scheduledStartAtUtc).date : "";
   return {
     id: booking.id,
     childName: booking.childName,
@@ -400,7 +401,7 @@ export function toAwaitingFeedback(booking: ApiDemoBooking): DemoFeedback {
     childName: booking.childName,
     parentName: booking.parentName,
     teacherName: "",
-    demoDate: booking.scheduledStartAtUtc?.slice(0, 10) ?? "",
+    demoDate: booking.scheduledStartAtUtc ? utcIsoToLocalDateTime(booking.scheduledStartAtUtc).date : "",
     academicLevel: "",
     strengths: "",
     improvementAreas: "",

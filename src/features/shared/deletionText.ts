@@ -3,7 +3,7 @@ export const DELETION_TEXT = {
   parent: {
     removed: [
       "Your sign-in, name and contact details",
-      "Your children's profiles, class enrolments, attendance, results, progress reports and certificates",
+      "The student's profile, class enrolments, attendance, results, progress reports and certificates",
       "Your messages, support requests, notifications and uploaded document records",
     ],
     kept: [

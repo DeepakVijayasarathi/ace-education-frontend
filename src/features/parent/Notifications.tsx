@@ -211,6 +211,7 @@ export default function ParentNotifications() {
   useEffect(() => {
     if (!usingApi) return;
     let cancelled = false;
+    setReportsError(null);
     listMyProgressReports()
       .then((list) => {
         if (cancelled) return;
@@ -225,7 +226,7 @@ export default function ParentNotifications() {
     return () => {
       cancelled = true;
     };
-  }, [usingApi]);
+  }, [usingApi, version]);
 
   // API mode: the parent's real feed (attendance, payments, reminders, reports),
   // shared with the topbar bell. The mock list is demo-only.
@@ -297,7 +298,7 @@ export default function ParentNotifications() {
       <PageHeader
         eyebrow="Account"
         title="Notifications &amp; Reports"
-        description="Attendance updates, performance summaries and payment reminders for your family."
+        description="Attendance updates, performance summaries and payment reminders."
         actions={
           <Button variant="outline" size="sm" onClick={markAllRead} disabled={unreadCount === 0}>
             <CheckCheck className="h-4 w-4" /> Mark all read
@@ -345,7 +346,10 @@ export default function ParentNotifications() {
           <TabsContent value="reports">
             {reportsError && (
               <InlineAlert variant="warning" className="mb-4">
-                Could not load reports ({reportsError}).
+                Could not load reports ({reportsError}).{" "}
+                <button type="button" className="underline" onClick={reload}>
+                  Retry
+                </button>
               </InlineAlert>
             )}
             {!reportsLoaded ? (
@@ -357,11 +361,11 @@ export default function ParentNotifications() {
                   </div>
                 ))}
               </div>
-            ) : reports.length === 0 ? (
+            ) : reports.length === 0 ? reportsError ? null : (
               <EmptyState
                 icon={ScrollText}
                 title="No reports yet"
-                description="A written progress report appears here once your child's teacher sends one."
+                description="A written progress report appears here once your teacher sends one."
               />
             ) : (
               <div className="flex flex-col gap-2">
@@ -372,6 +376,7 @@ export default function ParentNotifications() {
                       <button
                         type="button"
                         className="flex w-full items-start justify-between gap-3 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        aria-expanded={isOpen}
                         onClick={() => setOpenReportId(isOpen ? null : report.id)}
                       >
                         <div className="flex items-start gap-3">
@@ -380,7 +385,7 @@ export default function ParentNotifications() {
                           </span>
                           <div>
                             <p className="text-sm font-semibold text-foreground">
-                              {report.childName} — {progressReportPeriodLabel(report)}
+                              {progressReportPeriodLabel(report)}
                             </p>
                             <p className="mt-0.5 text-xs text-muted-foreground">
                               {report.sentAtUtc ? `Sent ${formatDate(report.sentAtUtc, "long")}` : "Sent"}

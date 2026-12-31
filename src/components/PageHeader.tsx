@@ -22,7 +22,7 @@ export function PageHeader({ title, description, actions, className, eyebrow }: 
             {eyebrow}
           </span>
         )}
-        <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">{title}</h1>
+        <h1 className="break-words text-xl font-bold tracking-tight text-foreground sm:text-2xl">{title}</h1>
         {description && <p className="mt-1 max-w-2xl text-[13px] text-muted-foreground sm:text-sm">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2 page-banner-actions">{actions}</div>}

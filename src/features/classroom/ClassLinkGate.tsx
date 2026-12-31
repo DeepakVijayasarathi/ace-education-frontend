@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Logo } from "@/components/Logo";
-import { apiEnabled, userMessage } from "@/lib/api";
+import { ApiError, apiEnabled, userMessage } from "@/lib/api";
 import { zoomAppLink } from "@/lib/zoomAppLink";
 import {
   completeSession,
@@ -44,7 +44,7 @@ export default function ClassLinkGate({ home, children }: { home: string; childr
         if (result.url && !result.isHost) window.location.replace(result.url);
         setJoin(result);
       })
-      .catch((err: unknown) => setError(userMessage(err, "Couldn't open this class.")));
+      .catch((err: unknown) => setError(err instanceof ApiError && err.status === 404 ? "We could not find this class." : userMessage(err, "Couldn't open this class.")));
   }, [sessionId]);
 
   useEffect(load, [load]);

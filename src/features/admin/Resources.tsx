@@ -589,7 +589,7 @@ export default function AdminResources() {
             <>
               <button
                 type="button"
-                className={currentId ? "-my-1.5 px-0.5 py-1.5 font-medium text-primary hover:underline" : "font-medium text-foreground"}
+                className={currentId ? "-my-2 px-0.5 py-2 font-medium text-primary hover:underline" : "-my-2 px-0.5 py-2 font-medium text-foreground"}
                 onClick={() => setCurrentId(null)}
               >
                 All boxes
@@ -599,7 +599,7 @@ export default function AdminResources() {
                   <ChevronRight className="h-4 w-4 text-muted-foreground" />
                   <button
                     type="button"
-                    className={i < chain.length - 1 ? "-my-1.5 px-0.5 py-1.5 font-medium text-primary hover:underline" : "font-medium text-foreground"}
+                    className={i < chain.length - 1 ? "-my-2 px-0.5 py-2 font-medium text-primary hover:underline" : "-my-2 px-0.5 py-2 font-medium text-foreground"}
                     onClick={() => setCurrentId(f.id)}
                   >
                     {f.name}

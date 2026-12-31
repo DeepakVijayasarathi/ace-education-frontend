@@ -226,7 +226,7 @@ export function CalendarBoard({ sessions, initialMonth, onSessionClick, legendSt
                       onClick={() => onSessionClick?.(s)}
                       title={s.title}
                       className={cn(
-                        "flex items-center gap-1 rounded-md px-1.5 py-0.5 text-left text-[11px] font-medium transition-transform hover:scale-[1.02]",
+                        "flex items-center gap-1 rounded-md px-1.5 py-0.5 text-left text-[11px] [@media(pointer:coarse)]:min-h-9 font-medium transition-transform hover:scale-[1.02]",
                         SESSION_STATUS_COLOR[s.status],
                         SESSION_STATUS_TEXT[s.status]
                       )}
@@ -238,7 +238,7 @@ export function CalendarBoard({ sessions, initialMonth, onSessionClick, legendSt
                   ))}
                   {daySessions.length > 3 && (
                     <DayPopover day={day} sessions={daySessions} onSessionClick={onSessionClick}>
-                      <button type="button" className="px-1.5 text-left text-[11px] font-semibold text-muted-foreground hover:text-foreground hover:underline">
+                      <button type="button" className="px-1.5 text-left text-[11px] [@media(pointer:coarse)]:min-h-9 font-semibold text-muted-foreground hover:text-foreground hover:underline">
                         +{daySessions.length - 3} more
                       </button>
                     </DayPopover>

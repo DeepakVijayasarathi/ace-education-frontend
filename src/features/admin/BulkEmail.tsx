@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Loader2, Mail, Send, Users2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, Mail, Send, Users2 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,6 +15,7 @@ import { CHILDREN } from "@/data/children";
 import { BATCHES } from "@/data/batches";
 import { CHART_PALETTE } from "@/lib/roles";
 import { apiEnabled, userMessage } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { useApiData } from "@/api/hooks";
 import { listBatches } from "@/api/batches";
 import { getBulkEmailRecipientCount, sendBulkEmail, waitForBulkEmailDelivery } from "@/api/reports";
@@ -38,6 +39,8 @@ export default function AdminBulkEmail() {
   const [body, setBody] = useState("");
   const [sent, setSent] = useState(false);
   const [sentCount, setSentCount] = useState<number | null>(null);
+  /** Final delivery counts; null when the server had not finished by the time we stopped waiting. */
+  const [outcome, setOutcome] = useState<{ success: number; failed: number } | null>(null);
   const [sending, setSending] = useState(false);
   const [sendProgress, setSendProgress] = useState<string | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -92,11 +95,14 @@ export default function AdminBulkEmail() {
       const result = await sendBulkEmail({ subject, body, batchId: scope === "batch" ? batchId : undefined });
       setSendProgress(`0 of ${result.recipientCount}`);
       // Delivery runs in the background on the server; keep the spinner up until it's done.
-      const outcome = await waitForBulkEmailDelivery(subject, startedAt, (done, total) => setSendProgress(`${done} of ${total}`));
+      const delivery = await waitForBulkEmailDelivery(subject, startedAt, (done, total) => setSendProgress(`${done} of ${total}`));
       setSentCount(result.recipientCount);
+      setOutcome(delivery);
       setSent(true);
-      if (outcome && outcome.failed > 0) {
-        toast({ variant: "error", title: "Email sent with some failures", description: `Delivered to ${outcome.success} of ${result.recipientCount} recipient(s); ${outcome.failed} failed. See Bulk Email History.` });
+      if (delivery && delivery.failed > 0) {
+        toast({ variant: "error", title: delivery.success ? "Email sent with some failures" : "Email not delivered", description: `Delivered to ${delivery.success} of ${result.recipientCount} recipient(s); ${delivery.failed} failed. See Bulk Email History.` });
+      } else if (!delivery) {
+        toast({ variant: "default", title: "Still sending", description: "See Bulk Email History for the result." });
       } else {
         toast({ variant: "success", title: "Email sent", description: `Delivered to ${result.recipientCount} recipient(s).` });
       }
@@ -114,10 +120,15 @@ export default function AdminBulkEmail() {
     setSent(false);
     // Otherwise the next message would show, and unlock Send on, the last one's count.
     setSentCount(null);
+    setOutcome(null);
     setSubject("");
     setBody("");
     setSendError(null);
   }
+
+  const failed = outcome?.failed ?? 0;
+  // In demo mode nothing is polled, so there is no outcome to wait for.
+  const stillSending = usingApi && sent && !outcome;
 
   if (sent) {
     return (
@@ -125,13 +136,16 @@ export default function AdminBulkEmail() {
         <PageHeader eyebrow="Communication" title="Bulk Email" description="Compose to all active students or a specific batch." />
         <Card className="mx-auto max-w-lg">
           <CardContent className="flex flex-col items-center gap-4 p-10 text-center">
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-success/15 text-success">
-              <CheckCircle2 className="h-8 w-8" />
+            <span className={cn("flex h-16 w-16 items-center justify-center rounded-full", failed ? "bg-destructive/15 text-destructive" : "bg-success/15 text-success")}>
+              {failed ? <AlertTriangle className="h-8 w-8" /> : <CheckCircle2 className="h-8 w-8" />}
             </span>
             <div>
-              <h3 className="text-lg font-bold text-foreground">Email sent!</h3>
+              <h3 className="text-lg font-bold text-foreground">
+                {stillSending ? "Still sending…" : failed ? (outcome?.success ? "Some emails failed" : "Email not delivered") : "Email sent!"}
+              </h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                &quot;{subject || "Untitled message"}&quot; was delivered to {recipientCount} recipient{recipientCount === 1 ? "" : "s"}.
+                &quot;{subject || "Untitled message"}&quot; {stillSending ? "is still going out" : "was delivered"} to {failed ? `${outcome?.success} of ${recipientCount}` : recipientCount} recipient{recipientCount === 1 ? "" : "s"}.
+                {(failed > 0 || stillSending) && " See Bulk Email History for details."}
               </p>
             </div>
             <Button onClick={handleComposeAnother}>
@@ -223,7 +237,7 @@ export default function AdminBulkEmail() {
                   </>
                 )}
               </p>
-              <Button disabled={!subject.trim() || !body.trim() || sending || recipientCount === null} onClick={() => setSendConfirmOpen(true)}>
+              <Button disabled={!subject.trim() || !body.trim() || sending || !recipientCount} onClick={() => setSendConfirmOpen(true)}>
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 {sending ? `Sending${sendProgress ? ` ${sendProgress}` : ""}…` : "Send"}
               </Button>

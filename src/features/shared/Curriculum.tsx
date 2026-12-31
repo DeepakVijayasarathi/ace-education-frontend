@@ -12,10 +12,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
+import { toast, useToast } from "@/hooks/use-toast";
 import { useApiData } from "@/api/hooks";
 import { deleteLevel, getCourseCurriculum, listCurriculumCourses, recordAssessment, saveLevel, type Level, type StudentProgress } from "@/api/curriculum";
 import { userMessage } from "@/lib/api";
+import { utcIsoToLocalDateTime } from "@/lib/datetime";
 import { formatDate } from "@/lib/utils";
 
 export default function Curriculum({ canEditLevels }: { canEditLevels: boolean }) {
@@ -167,6 +168,7 @@ function LevelDialog({ courseId, level, nextOrder, onClose, onSaved }: { courseI
     setError("");
     try {
       await saveLevel(courseId, form, level?.id);
+      toast({ variant: "success", title: "Level saved" });
       onSaved();
       onClose();
     } catch (err) {
@@ -195,7 +197,7 @@ function LevelDialog({ courseId, level, nextOrder, onClose, onSaved }: { courseI
 
 function AssessDialog({ student, onClose, onSaved }: { student: StudentProgress; onClose: () => void; onSaved: () => void }) {
   const [levelId, setLevelId] = useState(student.currentLevelId ?? student.levels[student.levels.length - 1].id);
-  const [takenOn, setTakenOn] = useState(new Date().toISOString().slice(0, 10));
+  const [takenOn, setTakenOn] = useState(utcIsoToLocalDateTime(new Date().toISOString()).date);
   const [score, setScore] = useState("");
   const [passed, setPassed] = useState(true);
   const [remarks, setRemarks] = useState("");
@@ -209,6 +211,7 @@ function AssessDialog({ student, onClose, onSaved }: { student: StudentProgress;
     setError("");
     try {
       await recordAssessment({ childId: student.childId, levelId, takenOn, score: Number(score), passed, remarks });
+      toast({ variant: "success", title: "Assessment saved" });
       onSaved();
       onClose();
     } catch (err) {
@@ -232,7 +235,7 @@ function AssessDialog({ student, onClose, onSaved }: { student: StudentProgress;
           </div>
           <div className="grid gap-1.5"><Label htmlFor="as-date">Date</Label><Input id="as-date" type="date" required value={takenOn} onChange={(e) => setTakenOn(e.target.value)} /></div>
           <div className="grid gap-1.5"><Label htmlFor="as-score">Score out of 100</Label><Input placeholder="e.g. 80" id="as-score" type="number" min={0} max={100} required value={score} onChange={(e) => setScore(e.target.value)} /></div>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={passed} onChange={(e) => setPassed(e.target.checked)} /> Passed — ready for the next level</label>
+          <label className="flex min-h-9 items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 shrink-0" checked={passed} onChange={(e) => setPassed(e.target.checked)} /> Passed — ready for the next level</label>
           <div className="grid gap-1.5"><Label htmlFor="as-remarks">Remarks</Label><Textarea placeholder="Strengths and what to practise next" id="as-remarks" maxLength={1000} value={remarks} onChange={(e) => setRemarks(e.target.value)} /></div>
           {error && <InlineAlert variant="error">{error}</InlineAlert>}
           <Button type="submit" disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin" />} Save result</Button>

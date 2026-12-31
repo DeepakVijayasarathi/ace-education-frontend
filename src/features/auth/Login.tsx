@@ -103,6 +103,10 @@ export default function Login() {
   function handlePinKeyDown(index: number, e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "Backspace" && !pin[index] && index > 0) {
       pinRefs.current[index - 1]?.focus();
+    } else if (e.key === pin[index] && index < PIN_LENGTH - 1) {
+      // Retyping the digit already there changes nothing, so no change event moves us on.
+      e.preventDefault();
+      pinRefs.current[index + 1]?.focus();
     }
   }
 
@@ -146,7 +150,9 @@ export default function Login() {
       setTimeZoneId(response.user.timeZoneId);
       navigate(from ?? homePath);
     } catch (err) {
-      setError(userMessage(err, t("login.failed")));
+      const message = userMessage(err, t("login.failed"));
+      // The API still words this for the old email/mobile sign-in; match the field's own label.
+      setError(/^Invalid email\/mobile number or PIN/.test(message) ? "The Student ID, email or PIN is not correct. Please try again." : message);
       // A wrong PIN otherwise just sat there in the boxes — the visitor had to manually
       // clear all 4 digits themselves before they could even start retyping. Clear and
       // refocus the first box so retrying is just "type the PIN again," not "clear, then
@@ -315,12 +321,12 @@ export default function Login() {
               </p>
             )}
 
-            <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <label className="flex items-center gap-2 py-2 text-sm font-medium text-muted-foreground">
                 <Checkbox checked={rememberMe} onCheckedChange={(v) => setRememberMe(v === true)} />
                 {t("login.remember")}
               </label>
-              <Link to="/forgot-pin" className="text-sm font-semibold text-violet-700 hover:underline">
+              <Link to="/forgot-pin" className="py-2 text-sm font-semibold text-violet-700 hover:underline">
                 {t("login.forgot")}
               </Link>
             </div>
@@ -337,7 +343,7 @@ export default function Login() {
                 </>
               ) : apiEnabled() ? (
                 <>
-                  {t("login.signIn")} <ArrowRight className="h-4 w-4" />
+                  {t("login.signIn")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
                 </>
               ) : (
                 <>
@@ -352,7 +358,7 @@ export default function Login() {
           {!isMobileApp() && (
             <p className="mt-7 text-center text-sm text-muted-foreground">
               {t("login.newHere")}{" "}
-              <Link to="/" className="font-semibold text-violet-700 hover:underline">
+              <Link to="/" className="inline-block py-2 font-semibold text-violet-700 hover:underline">
                 {t("login.explore")}
               </Link>
             </p>

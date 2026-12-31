@@ -247,7 +247,7 @@ export default function StaffPayroll() {
                 <TableHead>Name</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Compensation</TableHead>
-                <TableHead />
+                <TableHead className="dt-actions" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -261,8 +261,8 @@ export default function StaffPayroll() {
                   <TableCell>
                     <Badge variant={row.compensation ? "default" : "warning"}>{compensationSummary(row)}</Badge>
                   </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
+                  <TableCell className="dt-actions text-right">
+                    <div className="flex flex-col items-end gap-2 lg:flex-row lg:justify-end">
                       <Button size="sm" variant="outline" onClick={() => void openView(row)}>View</Button>
                       {row.role === "AdmissionTeam" && (
                         <Button size="sm" variant="outline" onClick={() => openCash(row)}>

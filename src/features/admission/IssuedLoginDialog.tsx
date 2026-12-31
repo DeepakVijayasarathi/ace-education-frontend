@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/hooks/use-toast";
 import type { ApiIssuedParentLogin } from "@/api/demoBookings";
 
 interface IssuedLoginDialogProps {
@@ -22,6 +23,7 @@ export function IssuedLoginDialog({ login, onClose }: IssuedLoginDialogProps) {
       setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
+      toast({ variant: "error", title: "Couldn't copy", description: "Select the text and copy it manually." });
     }
   }
 
@@ -54,7 +56,7 @@ export function IssuedLoginDialog({ login, onClose }: IssuedLoginDialogProps) {
                   {copied ? "Copied" : "Copy message"}
                 </Button>
               </div>
-              <Textarea readOnly rows={7} value={login.whatsAppMessage} className="text-xs" />
+              <Textarea readOnly aria-label="WhatsApp message" rows={7} value={login.whatsAppMessage} className="text-xs" />
             </div>
           </div>
         )}

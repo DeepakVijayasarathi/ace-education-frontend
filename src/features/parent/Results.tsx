@@ -1,4 +1,4 @@
-/** The parent's own children: exam results, report cards and certificates. */
+/** The student's own exam results, report cards and certificates. */
 import { useState } from "react";
 import { Users } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -17,7 +17,7 @@ export default function ParentResults() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader eyebrow="Academics" title="Exams & Report Cards" description="Upcoming exams, results and certificates." />
-      {error && <ErrorState title="Couldn't load your children" description={error} onRetry={reload} />}
+      {error && <ErrorState title="Couldn't load your results" description={error} onRetry={reload} />}
       {data.length > 1 && (
         <div className="flex flex-wrap gap-2">
           {data.map((c) => (
@@ -32,7 +32,7 @@ export default function ParentResults() {
       ) : error ? null : loading ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : (
-        <EmptyState icon={Users} title="No children to show yet" description="Your child's exams and report cards will appear here." />
+        <EmptyState icon={Users} title="No results yet" description="Your exams and report cards will appear here." />
       )}
     </div>
   );

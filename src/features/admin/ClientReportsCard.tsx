@@ -50,7 +50,7 @@ export function ClientReportsCard() {
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="client-report-month">Month</Label>
-          <Input id="client-report-month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-44" />
+          <Input id="client-report-month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-52" />
         </div>
         <Button onClick={() => run("students")} disabled={!apiEnabled() || !month || busy !== null}>
           {busy === "students" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}

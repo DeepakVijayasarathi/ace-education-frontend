@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { CheckCircle2, Download, FileEdit, GraduationCap, Loader2, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { useToast } from "@/hooks/use-toast";
 import { InlineAlert } from "@/components/InlineAlert";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
@@ -100,7 +101,8 @@ function toEnrollmentRow(form: ApiEnrollmentForm): EnrollmentRow {
   return {
     id: form.id,
     parentId: form.studentProfileId ?? "",
-    parentName: form.parentName,
+    // After approval the API returns the student's own account name here, so the name on the form comes first.
+    parentName: str("parentName")?.trim() || str("guardianName")?.trim() || form.parentName,
     parentPhone: str("parentPhone")?.trim() || form.parentPhone || undefined,
     name: typeof answers.childName === "string" && answers.childName ? answers.childName : "(child name pending)",
     age,
@@ -138,6 +140,7 @@ function toEnrollmentRow(form: ApiEnrollmentForm): EnrollmentRow {
 }
 
 export default function AdminEnrollments() {
+  const { toast } = useToast();
   const { data: allRows, error: rowsError, reload } = useApiData<EnrollmentRow[]>(
     // A rejected submission (e.g. a duplicate the parent accidentally filed, or one with
     // wrong details later refiled correctly) has no reason to stay in this working queue —
@@ -180,6 +183,8 @@ export default function AdminEnrollments() {
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
+  // Approved, but the login never reached the family: shown as a warning, not a green tick.
+  const [loginNotSent, setLoginNotSent] = useState(false);
 
   const { data: courseOptions } = useApiData<ApiCourseOption[]>(
     () => listCourseOptions(),
@@ -271,6 +276,10 @@ export default function AdminEnrollments() {
     answers.priorExperience = editPriorExperience || undefined;
     answers.relationship = editRelationship || undefined;
     answers.parentName = editParentName.trim() || undefined;
+    // The public form stores these under guardian* names: keep both the same, or the printout shows old and new.
+    if ("guardianName" in answers) answers.guardianName = answers.parentName;
+    if ("guardianPhone" in answers) answers.guardianPhone = editParentPhone.trim() || undefined;
+    if ("guardianEmail" in answers) answers.guardianEmail = editParentEmail.trim() || undefined;
     answers.parentPhone = editParentPhone.trim() || undefined;
     answers.parentEmail = editParentEmail.trim() || undefined;
     answers.emergencyContactName = editEmergencyContactName.trim() || undefined;
@@ -302,6 +311,7 @@ export default function AdminEnrollments() {
         guardianEmail: editParentEmail.trim() || undefined,
         guardianPhone: editParentPhone.trim() || undefined,
       });
+      setLoginNotSent(false);
       setBanner(`"${editName.trim() || "Enrollment"}" updated.`);
       setEditRow(null);
       setDetail(null);
@@ -315,6 +325,11 @@ export default function AdminEnrollments() {
 
   async function handleApprove(row: EnrollmentRow) {
     if (apiEnabled()) {
+      // Without this the placeholder itself became the child's name.
+      if (row.name === "(child name pending)") {
+        setApproveError("Add the student's name first: tap Edit, fill it in and save, then approve.");
+        return;
+      }
       const parts = row.name.split(" ");
       setApproving(true);
       setApproveError(null);
@@ -341,6 +356,7 @@ export default function AdminEnrollments() {
             : approved.credentialsError
               ? ` Student ID ${approved.studentLoginId} was created, but the login was NOT sent: ${approved.credentialsError} Resend it from Users → Students.`
               : ` Student ID ${approved.studentLoginId} was created. Send the login from Users → Students when ready.`;
+        setLoginNotSent(!!approved.credentialsError && !approved.credentialsSent);
         setBanner(`"${row.name}" approved — ${batchMsg}; ${billingMsg}.${loginMsg}`);
         reload();
         setDetail(null);
@@ -365,6 +381,7 @@ export default function AdminEnrollments() {
       await reviewEnrollmentForm(rejectTarget.id, { approve: false });
       reload();
     }
+    setLoginNotSent(false);
     setBanner(`"${name}" removed from the review queue.${apiEnabled() ? "" : " Demo mode — nothing actually changed."}`);
     setRejectTarget(null);
     setDetail(null);
@@ -374,6 +391,22 @@ export default function AdminEnrollments() {
   function labelizeKey(key: string): string {
     const spaced = key.replace(/([A-Z])/g, " $1").replace(/_/g, " ").trim();
     return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+  }
+
+  /** The public form stores the course the family typed, not always one of our course ids. */
+  function courseLabel(course: string): string {
+    const known = courseOptions.find((c) => c.id === course)?.name ?? getCourseById(course)?.name;
+    return known ?? (course && !/^[0-9a-f-]{36}$/i.test(course) ? course : "Course pending");
+  }
+
+  /** Lists and per-day times in words (not "[object Object]"), and the course by name rather than its id. */
+  function printValue(key: string, value: unknown): string {
+    if (key === "courseInterest") return courseLabel(String(value));
+    if (Array.isArray(value)) return value.map(String).join(", ");
+    if (value && typeof value === "object") {
+      return Object.entries(value).map(([k, v]) => `${k}: ${v}`).join(", ");
+    }
+    return String(value);
   }
 
   function escapeHtml(value: string): string {
@@ -400,11 +433,14 @@ export default function AdminEnrollments() {
       /* fall back to an empty answer set below */
     }
     const printWindow = window.open("", "_blank", "width=800,height=1000");
-    if (!printWindow) return;
+    if (!printWindow) {
+      toast({ variant: "error", title: "Couldn't open the print page", description: "Your browser blocked the new window. Allow pop-ups for this site and try again." });
+      return;
+    }
 
     const rowsHtml = Object.entries(answers)
       .filter(([, value]) => value !== null && value !== undefined && value !== "")
-      .map(([key, value]) => `<tr><th>${escapeHtml(labelizeKey(key))}</th><td>${escapeHtml(String(value))}</td></tr>`)
+      .map(([key, value]) => `<tr><th>${escapeHtml(labelizeKey(key))}</th><td>${escapeHtml(printValue(key, value))}</td></tr>`)
       .join("");
 
     printWindow.document.write(`<!doctype html>
@@ -448,7 +484,7 @@ export default function AdminEnrollments() {
             <div className="min-w-0">
               <p className="truncate font-semibold text-foreground">{row.name}</p>
               <p className="text-xs text-muted-foreground">
-                {gradeLabel(row.grade)} · Age {row.age}
+                {gradeLabel(row.grade)} · {row.age ? `Age ${row.age}` : "Age not given"}
               </p>
             </div>
           </div>
@@ -471,7 +507,7 @@ export default function AdminEnrollments() {
         header: "Course",
         render: (row) => (
           <span className="text-sm text-muted-foreground">
-            {courseOptions.find((c) => c.id === row.courseId)?.name ?? getCourseById(row.courseId)?.name ?? "Course pending"}
+            {courseLabel(row.courseId)}
           </span>
         ),
       },
@@ -510,7 +546,7 @@ export default function AdminEnrollments() {
       />
 
       {banner && (
-        <InlineAlert variant="success" bordered className="mb-5">
+        <InlineAlert variant={loginNotSent ? "warning" : "success"} bordered className="mb-5">
           {banner}
         </InlineAlert>
       )}
@@ -528,7 +564,7 @@ export default function AdminEnrollments() {
       />
 
       <Dialog open={!!detail} onOpenChange={(open) => !open && setDetail(null)}>
-        <DialogContent>
+        <DialogContent className="grid-cols-[minmax(0,1fr)]">
           {detail && (
             <>
               <DialogHeader>
@@ -543,13 +579,13 @@ export default function AdminEnrollments() {
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Age / Grade</p>
                   <p className="mt-1 font-medium text-foreground">
-                    {detail.age} yrs · {gradeLabel(detail.grade)}
+                    {detail.age ? `${detail.age} yrs` : "Age not given"} · {gradeLabel(detail.grade)}
                   </p>
                 </div>
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Course</p>
                   <p className="mt-1 font-medium text-foreground">
-                    {courseOptions.find((c) => c.id === detail.courseId)?.name ?? getCourseById(detail.courseId)?.name ?? "Course pending"}
+                    {courseLabel(detail.courseId)}
                   </p>
                 </div>
                 <div>
@@ -584,10 +620,13 @@ export default function AdminEnrollments() {
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Parent Contact</p>
                   <PhoneLink className="mt-1" phone={detail.parentPhone ?? getParentById(detail.parentId)?.phone} />
                 </div>
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Fee Status</p>
-                  <p className="mt-1 font-medium capitalize text-foreground">{detail.feeStatus}</p>
-                </div>
+                {/* A real form has no fee record yet; "Due" there was only a placeholder. */}
+                {!detail.formStatus && (
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Fee Status</p>
+                    <p className="mt-1 font-medium capitalize text-foreground">{detail.feeStatus}</p>
+                  </div>
+                )}
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Form Status</p>
                   <div className="mt-1">
@@ -600,7 +639,7 @@ export default function AdminEnrollments() {
                 <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-muted/40 p-4">
                   <Label htmlFor="approve-plan-select">Billing plan on approval</Label>
                   <Select value={approvePlanId || "__none"} onValueChange={(v) => setApprovePlanId(v === "__none" ? "" : v)}>
-                    <SelectTrigger id="approve-plan-select">
+                    <SelectTrigger id="approve-plan-select" className="text-left">
                       <SelectValue placeholder="No billing plan — assign later" />
                     </SelectTrigger>
                     <SelectContent>
@@ -629,7 +668,7 @@ export default function AdminEnrollments() {
                 <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-muted/40 p-4">
                   <Label htmlFor="approve-batch-select">Batch on approval</Label>
                   <Select value={approveBatchId || "__none"} onValueChange={(v) => setApproveBatchId(v === "__none" ? "" : v)}>
-                    <SelectTrigger id="approve-batch-select">
+                    <SelectTrigger id="approve-batch-select" className="text-left">
                       <SelectValue placeholder="No batch — assign later" />
                     </SelectTrigger>
                     <SelectContent>
@@ -656,7 +695,7 @@ export default function AdminEnrollments() {
                 <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-muted/40 p-4">
                   <Label htmlFor="approve-channel-select">Send student login by</Label>
                   <Select value={approveChannel || "__none"} onValueChange={(v) => setApproveChannel(v === "__none" ? "" : (v as "Email" | "WhatsApp"))}>
-                    <SelectTrigger id="approve-channel-select">
+                    <SelectTrigger id="approve-channel-select" className="text-left [&>span]:break-all">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -702,7 +741,7 @@ export default function AdminEnrollments() {
       </Dialog>
 
       <Dialog open={!!editRow} onOpenChange={(open) => !open && setEditRow(null)}>
-        <DialogContent>
+        <DialogContent className="grid-cols-[minmax(0,1fr)]">
           <DialogHeader>
             <span className="mb-1 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <FileEdit className="h-5 w-5" />
@@ -749,9 +788,9 @@ export default function AdminEnrollments() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="edit-course-select">Course interest</Label>
-                <Select value={editCourse} onValueChange={setEditCourse}>
+                <Select value={courseOptions.some((c) => c.id === editCourse) ? editCourse : ""} onValueChange={setEditCourse}>
                   <SelectTrigger id="edit-course-select">
-                    <SelectValue placeholder="Select a course" />
+                    <SelectValue placeholder={courseLabel(editCourse) === "Course pending" ? "Select a course" : `Asked for: ${courseLabel(editCourse)}`} />
                   </SelectTrigger>
                   <SelectContent>
                     {courseOptions.map((c) => (
@@ -854,6 +893,7 @@ export default function AdminEnrollments() {
                         type="button"
                         variant="pill"
                         size="pill"
+                        className="h-9 sm:h-7"
                         aria-pressed={editPreferredDays.includes(d)}
                         onClick={() => toggleEditPreferredDay(d)}
                       >

@@ -174,7 +174,7 @@ export default function Store() {
       return;
     }
     if (!demoForm.preferredStart) {
-      setDemoError(live ? "Pick one of the available times below." : "Pick a date and time for the demo.");
+      setDemoError(live ? "Pick one of the available times." : "Pick a date and time for the demo.");
       return;
     }
 
@@ -274,7 +274,7 @@ export default function Store() {
         <h1 className="font-display mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl">
           Find the right course for {brand.name === "ACE Education (I)" ? "your child" : "your family"}.
         </h1>
-        <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-brand-ink/65">
+        <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-brand-ink/75">
           Browse our current courses below. Tell us a little about your child and our team will reach out within a
           day to complete enrollment and set up the first session.
         </p>
@@ -289,7 +289,7 @@ export default function Store() {
 
       <section className="mx-auto max-w-6xl px-6 pb-20">
         {loading ? (
-          <div className="flex justify-center py-16 text-brand-ink/50">
+          <div className="flex justify-center py-16 text-brand-ink/75">
             <Loader2 className="h-6 w-6 animate-spin" />
           </div>
         ) : plansError ? (
@@ -312,13 +312,13 @@ export default function Store() {
                   <GraduationCap className="h-5 w-5" />
                 </span>
                 <h3 className="font-display mt-4 text-lg font-bold tracking-tight text-brand-ink">{plan.name}</h3>
-                {plan.courseName && <p className="mt-0.5 text-sm text-brand-ink/60">{plan.courseName}</p>}
+                {plan.courseName && <p className="mt-0.5 text-sm text-brand-ink/75">{plan.courseName}</p>}
                 <div className="mt-4 flex items-baseline gap-1.5">
                   <span className="text-2xl font-extrabold text-brand-ink">{formatCurrency(plan.price)}*</span>
-                  <span className="text-xs font-medium text-brand-ink/50">{BILLING_LABEL[plan.billingCycle]}</span>
+                  <span className="text-xs font-medium text-brand-ink/75">{BILLING_LABEL[plan.billingCycle]}</span>
                 </div>
                 {plan.sessionsIncluded && (
-                  <p className="mt-1 text-xs text-brand-ink/50">{plan.sessionsIncluded} sessions included</p>
+                  <p className="mt-1 text-xs text-brand-ink/75">{plan.sessionsIncluded} sessions included</p>
                 )}
                 <Button onClick={() => openEnroll(plan)} className="mt-6 !bg-brand-primary !text-white hover:!bg-brand-yellow hover:!text-brand-primary">
                   Enroll Now
@@ -327,17 +327,17 @@ export default function Store() {
             ))}
           </div>
         )}
-        {plans.length > 0 && <FeeDisclaimer className="mt-4 !text-brand-ink/60" />}
+        {plans.length > 0 && <FeeDisclaimer className="mt-4 !text-brand-ink/75" />}
       </section>
 
       <Dialog open={selectedPlan !== null} onOpenChange={(open) => !open && setSelectedPlan(null)}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md [color-scheme:light]">
           {submitted ? (
             <div className="flex flex-col items-center py-4 text-center">
               <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-success/15 text-success">
                 <CheckCircle2 className="h-6 w-6" />
               </span>
-              <h2 className="text-lg font-bold">Thanks — we've got it!</h2>
+              <DialogTitle className="text-lg font-bold">Thanks — we've got it!</DialogTitle>
               <p className="mt-1.5 text-sm text-muted-foreground">
                 {live
                   ? "Our admission team will reach out within a day to complete your enrollment."
@@ -364,7 +364,7 @@ export default function Store() {
                     placeholder="e.g. Priya Kapoor"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="grid gap-1.5">
                     <Label htmlFor="parentEmail">Email</Label>
                     <Input
@@ -439,13 +439,13 @@ export default function Store() {
       </Dialog>
 
       <Dialog open={demoOpen} onOpenChange={setDemoOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md [color-scheme:light]">
           {demoConfirmed ? (
             <div className="flex flex-col items-center py-4 text-center">
               <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-success/15 text-success">
                 <CheckCircle2 className="h-6 w-6" />
               </span>
-              <h2 className="text-lg font-bold">Demo booked!</h2>
+              <DialogTitle className="text-lg font-bold">Demo booked!</DialogTitle>
               <p className="mt-1.5 text-sm text-muted-foreground">
                 {live
                   ? `See you on ${demoConfirmed}. A confirmation with the join link is on its way to your email.`
@@ -474,7 +474,7 @@ export default function Store() {
                     placeholder="e.g. Priya Kapoor"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="grid gap-1.5">
                     <Label htmlFor="demoParentEmail">Email</Label>
                     <Input
@@ -555,19 +555,19 @@ export default function Store() {
                           setDemoForm((f) => ({ ...f, preferredStart: "" }));
                         }}
                       />
-                      <p className="text-xs text-brand-ink/50">At least 2 hours from now, within the next month.</p>
+                      <p className="text-xs text-brand-ink/75">At least 2 hours from now, within the next month.</p>
                     </div>
                     {demoDate && (
                       <div className="grid gap-1.5">
                         <Label id="demo-available-times-label">Available times</Label>
                         {slotsLoading ? (
-                          <p className="flex items-center gap-1.5 text-xs text-brand-ink/50">
+                          <p className="flex items-center gap-1.5 text-xs text-brand-ink/75">
                             <Loader2 className="h-3.5 w-3.5 animate-spin" /> Checking availability…
                           </p>
                         ) : slotsError ? (
                           <p className="text-xs text-destructive">{slotsError}</p>
                         ) : availableSlots.length === 0 ? (
-                          <p className="text-xs text-brand-ink/50">No open slots that day — try another date.</p>
+                          <p className="text-xs text-brand-ink/75">No open slots that day — try another date.</p>
                         ) : (
                           <div className="flex flex-wrap gap-2" role="group" aria-labelledby="demo-available-times-label">
                             {availableSlots.map((slot) => {
@@ -580,7 +580,7 @@ export default function Store() {
                                   onClick={() => setDemoForm((f) => ({ ...f, preferredStart: slotLocal }))}
                                   aria-pressed={isSelected}
                                   className={cn(
-                                    "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
+                                    "rounded-full border px-3.5 py-2.5 text-xs font-semibold transition-colors",
                                     isSelected
                                       ? "border-brand-primary bg-brand-primary text-white"
                                       : "border-brand-ink/15 text-brand-ink hover:border-brand-primary"
@@ -607,7 +607,7 @@ export default function Store() {
                       value={demoForm.preferredStart}
                       onChange={(e) => setDemoForm((f) => ({ ...f, preferredStart: e.target.value }))}
                     />
-                    <p className="text-xs text-brand-ink/50">At least 2 hours from now, within the next month.</p>
+                    <p className="text-xs text-brand-ink/75">At least 2 hours from now, within the next month.</p>
                   </div>
                 )}
                 {demoError && (

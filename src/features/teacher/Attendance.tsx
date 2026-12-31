@@ -76,7 +76,10 @@ function formatClockTime(isoUtc: string) {
 }
 
 function sessionSubtitle(session: ClassSession) {
+  // Live classes are titled with their batch name already.
+  if (session.batchName) return "Group session";
   if (session.batchId) return getBatchById(session.batchId)?.name ?? "General session";
+  if (session.type === "demo") return "Demo class";
   return session.type === "1:1" ? "1:1 session" : "Group session";
 }
 
@@ -147,7 +150,7 @@ export default function TeacherAttendance() {
     ? completed.flatMap((s) => (apiData.attendanceBySession[s.id] ?? []).filter((r) => r.participantType === "Student"))
     : [];
   const totalPresent = apiEnabled()
-    ? apiStudentRecords.filter((r) => r.status === "Present").length
+    ? apiStudentRecords.filter((r) => r.status !== "Absent").length
     : completed.reduce((sum, s) => sum + (ATTENDANCE_RECORDS[s.id]?.filter((r) => r.present).length ?? s.childIds.length), 0);
   const totalSeats = apiEnabled()
     ? apiStudentRecords.length
@@ -166,7 +169,7 @@ export default function TeacherAttendance() {
       sortable: true,
       render: (row) => (
         <div className="min-w-0">
-          <p className="truncate font-semibold text-foreground">{row.title}</p>
+          <p className="whitespace-normal font-semibold text-foreground md:min-w-40 md:max-w-60">{row.title}</p>
           <p className="text-xs text-muted-foreground">{sessionSubtitle(row)}</p>
         </div>
       ),
@@ -187,25 +190,31 @@ export default function TeacherAttendance() {
     {
       key: "children",
       header: "Children",
-      render: (row) => (
-        <div className="flex items-center -space-x-2">
-          {row.childIds.slice(0, 3).map((id) => {
-            const child = getChildById(id);
-            return (
-              <Avatar key={id} className="h-7 w-7 border-2 border-card">
-                <AvatarFallback style={{ backgroundColor: `${child?.avatarColor ?? "hsl(var(--muted-foreground))"}26`, color: child?.avatarColor ?? "hsl(var(--muted-foreground))" }} className="text-[10px]">
-                  {child ? getInitials(child.name) : "?"}
+      render: (row) => {
+        // Live classes: who the attendance records name. The sample data only has ids.
+        const students = apiEnabled()
+          ? (apiData.attendanceBySession[row.id] ?? [])
+              .filter((r) => r.participantType === "Student")
+              .map((r) => ({ id: r.id, name: r.childName ?? "", color: undefined }))
+          : row.childIds.map((id) => ({ id, name: getChildById(id)?.name ?? "", color: getChildById(id)?.avatarColor }));
+        if (students.length === 0) return <span className="text-sm text-muted-foreground">—</span>;
+        return (
+          <div className="flex items-center -space-x-2">
+            {students.slice(0, 3).map((s) => (
+              <Avatar key={s.id} title={s.name || undefined} className="h-7 w-7 border-2 border-card">
+                <AvatarFallback style={s.color ? { backgroundColor: `${s.color}26`, color: s.color } : undefined} className="text-[10px]">
+                  {s.name ? getInitials(s.name) : "?"}
                 </AvatarFallback>
               </Avatar>
-            );
-          })}
-          {row.childIds.length > 3 && (
-            <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-card bg-muted text-[10px] font-semibold text-muted-foreground">
-              +{row.childIds.length - 3}
-            </span>
-          )}
-        </div>
-      ),
+            ))}
+            {students.length > 3 && (
+              <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-card bg-muted text-[10px] font-semibold text-muted-foreground">
+                +{students.length - 3}
+              </span>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: "attendance",
@@ -216,7 +225,7 @@ export default function TeacherAttendance() {
         if (apiEnabled()) {
           const records = (apiData.attendanceBySession[row.id] ?? []).filter((r) => r.participantType === "Student");
           if (records.length === 0) return <span className="text-sm text-muted-foreground">—</span>;
-          const present = records.filter((r) => r.status === "Present").length;
+          const present = records.filter((r) => r.status !== "Absent").length;
           const pct = Math.round((present / records.length) * 100);
           return (
             <Badge variant={pct === 100 ? "success" : pct >= 50 ? "warning" : "destructive"}>
@@ -355,18 +364,21 @@ export default function TeacherAttendance() {
 
               <div className="flex flex-col gap-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Attendance breakdown</p>
+                {selectedRecords?.length === 0 && (
+                  <p className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">No attendance was recorded for this class.</p>
+                )}
                 {(selectedRecords ?? selected.childIds.map<AttendanceRecord>((id) => ({ childId: id, present: true }))).map((record) => {
                   const child = getChildById(record.childId);
                   return (
                     <div key={record.childId} className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
                       <div className="flex min-w-0 items-center gap-2.5">
                         <Avatar className="h-8 w-8 shrink-0">
-                          <AvatarFallback style={{ backgroundColor: `${child?.avatarColor ?? "hsl(var(--muted-foreground))"}26`, color: child?.avatarColor ?? "hsl(var(--muted-foreground))" }}>
-                            {child ? getInitials(child.name) : "?"}
+                          <AvatarFallback style={child ? { backgroundColor: `${child.avatarColor}26`, color: child.avatarColor } : undefined}>
+                            {child || record.childId ? getInitials(child?.name ?? record.childId) : "?"}
                           </AvatarFallback>
                         </Avatar>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-foreground">{child?.name ?? record.childId ?? "Unknown student"}</p>
+                          <p className="truncate text-sm font-medium text-foreground">{child?.name ?? (record.childId || "Unknown student")}</p>
                           {record.note && <p className="truncate text-xs text-muted-foreground">{record.note}</p>}
                         </div>
                       </div>

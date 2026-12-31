@@ -60,10 +60,10 @@ export function CustomiseMenuDialog({ open, onOpenChange, items, customised, onS
 
         <ol className="max-h-[55vh] space-y-1 overflow-y-auto pr-1">
           {order.map((item, i) => (
-            <li key={item.to} className="flex items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5">
-              <span className="w-5 text-right text-xs text-muted-foreground">{i + 1}</span>
-              <item.icon className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span className="min-w-0 flex-1 truncate text-sm">{item.label}</span>
+            <li key={item.to} className="flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 sm:gap-2">
+              <span className="hidden w-5 text-right sm:inline text-xs text-muted-foreground">{i + 1}</span>
+              <item.icon className="hidden h-4 w-4 shrink-0 sm:block text-muted-foreground" />
+              <span className="min-w-0 flex-1 text-sm sm:truncate">{item.label}</span>
               <Button size="icon" variant="ghost" className="h-7 w-7" disabled={i === 0} onClick={() => move(i, 0)} aria-label={`Move ${item.label} to the top`} title="Move to top">
                 <ChevronsUp className="h-4 w-4" />
               </Button>

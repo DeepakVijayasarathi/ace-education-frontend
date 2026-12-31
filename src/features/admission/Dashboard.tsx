@@ -27,10 +27,10 @@ import { SESSIONS } from "@/data/sessions";
 import { apiEnabled } from "@/lib/api";
 import { useApiData } from "@/api/hooks";
 import { listDemoBookings, toFrontendLead } from "@/api/demoBookings";
-import { listSessions, sessionWindow, toFrontendSession } from "@/api/sessions";
 import { getMyCollections, type ApiMyCollections } from "@/api/reports";
 import { useSession } from "@/state/session";
 import { usePortalBase } from "@/lib/portalBase";
+import { bookingToRow } from "./DemoScheduling";
 import { LEADS, getConversionFunnel, getConversionRate, getRevenueThisMonth, type Lead, type ConversionStage } from "./data";
 import type { ClassSession } from "@/types";
 
@@ -59,15 +59,24 @@ const FUNNEL_COLORS: Record<string, string> = {
   "Not Interested": "hsl(var(--destructive))",
 };
 
+type DemoSummary = Pick<ClassSession, "id" | "title" | "date" | "startTime" | "teacherName" | "status">;
+
 export default function AdmissionDashboard() {
   const usingApi = apiEnabled();
   const { userName } = useSession();
   const base = usePortalBase();
-  const { data: leads, loading: leadsLoading, error: leadsError } = useApiData<Lead[]>(() => listDemoBookings().then((b) => b.map(toFrontendLead)), LEADS);
-  const { data: apiSessions, loading: sessionsLoading, error: sessionsError, reload: reloadSessions } = useApiData<ClassSession[]>(
-    () => listSessions(sessionWindow(7, 35)).then((s) => s.map(toFrontendSession)),
-    SESSIONS
+  // Demos come from the bookings, not /api/sessions: admission accounts are refused that list,
+  // which left this whole page on "Couldn't load".
+  const { data: pipeline, loading: leadsLoading, error: leadsError, reload: reloadLeads } = useApiData<{ leads: Lead[]; demos: DemoSummary[] }>(
+    () =>
+      listDemoBookings().then((bookings) => ({
+        leads: bookings.map(toFrontendLead),
+        demos: bookings.filter((b) => b.classSessionId).map(bookingToRow).map((row) => ({ ...row, title: `Demo — ${row.childName}` })),
+      })),
+    { leads: LEADS, demos: SESSIONS.filter((s) => s.type === "demo") },
+    { leads: [], demos: [] }
   );
+  const { leads, demos: demoSessions } = pipeline;
   // Each counselor's OWN collections (client: "we don't want all payments recorded together for
   // all the counsellors") -- her demo leads' payments plus invoices she raised, this IST month.
   const { data: myCollections, loading: revenueLoading, error: revenueError } = useApiData<ApiMyCollections>(
@@ -76,10 +85,9 @@ export default function AdmissionDashboard() {
     { thisMonth: 0, thisMonthPayments: 0, lastMonth: 0, payments: [] }
   );
   const collectedRevenue = myCollections.thisMonth;
-  const kpiLoading = leadsLoading || sessionsLoading || revenueLoading;
-  const kpiError = leadsError || sessionsError || revenueError;
+  const kpiLoading = leadsLoading || revenueLoading;
+  const kpiError = leadsError || revenueError;
 
-  const demoSessions = apiSessions.filter((s) => s.type === "demo");
   const demosThisWeek = demoSessions.filter((s) => s.date >= WEEK_START && s.date <= WEEK_END).length;
   const enrolledCount = leads.filter((l) => l.conversionStage === "Enrolled").length;
   const conversionRate = usingApi
@@ -167,7 +175,7 @@ export default function AdmissionDashboard() {
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={funnel} layout="vertical" margin={{ left: 8, right: 32, top: 8, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
-              <XAxis type="number" tickLine={false} axisLine={false} fontSize={12} />
+              <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} fontSize={12} />
               <YAxis type="category" dataKey="stage" tickLine={false} axisLine={false} fontSize={12} width={112} />
               <RTooltip contentStyle={{ borderRadius: 12, border: "1px solid hsl(var(--border))", fontSize: 12 }} />
               <Bar dataKey="value" radius={[0, 6, 6, 0]} maxBarSize={26}>
@@ -243,8 +251,8 @@ export default function AdmissionDashboard() {
               </div>
             ))}
           </div>
-        ) : sessionsError ? (
-          <ErrorState title="Couldn't load your demos" description={sessionsError} onRetry={reloadSessions} />
+        ) : leadsError ? (
+          <ErrorState title="Couldn't load your demos" description={leadsError} onRetry={reloadLeads} />
         ) : upcomingDemos.length === 0 ? (
           <EmptyState icon={CalendarClock} title="No demos scheduled" description="Schedule a demo class to see it appear here." />
         ) : (

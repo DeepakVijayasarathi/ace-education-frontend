@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useApiData } from "@/api/hooks";
+import { localToday } from "@/api/staffAttendance";
 import { apiEnabled, userMessage } from "@/lib/api";
 import {
   cancelSubscription,
@@ -191,14 +192,14 @@ export default function AdminPackages() {
   const [subDialogOpen, setSubDialogOpen] = useState(false);
   const [subChildId, setSubChildId] = useState("");
   const [subPlanId, setSubPlanId] = useState("");
-  const [subStartDate, setSubStartDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [subStartDate, setSubStartDate] = useState(() => localToday());
   const [subError, setSubError] = useState<string | null>(null);
   const [savingSub, setSavingSub] = useState(false);
 
   function openStartSubscription() {
     setSubChildId("");
     setSubPlanId("");
-    setSubStartDate(new Date().toISOString().slice(0, 10));
+    setSubStartDate(localToday());
     setSubError(null);
     setSubDialogOpen(true);
   }
@@ -469,7 +470,7 @@ export default function AdminPackages() {
               error={live ? plansError : null}
               onRetry={reloadPlans}
               toolbar={
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <BulkImportExportBar
                     entityLabel="package plans"
                     templateColumns={["Name", "CourseName", "BillingType", "BillingCycle", "Price", "SessionsIncluded", "ValidityDays", "IsActive"]}
@@ -549,7 +550,7 @@ export default function AdminPackages() {
               </Select>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label htmlFor="plan-billing-type-select">Billing type</Label>
                 <Select
@@ -588,7 +589,7 @@ export default function AdminPackages() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label htmlFor="plan-price">Price (₹) <span className="text-destructive">*</span></Label>
                 <Input

@@ -445,7 +445,7 @@ export default function SubAdminPayouts() {
                             <TableCell>
                               <button
                                 type="button"
-                                className="font-medium text-primary underline-offset-2 hover:underline"
+                                className="-my-2 inline-flex min-h-9 items-center font-medium text-primary underline-offset-2 hover:underline"
                                 title="Open this month's full breakdown"
                                 onClick={() => setDetailPayoutId(row.id)}
                               >

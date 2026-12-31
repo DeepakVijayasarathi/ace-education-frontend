@@ -291,7 +291,8 @@ export default function AdmissionLeads() {
       },
       {
         key: "lastContacted",
-        header: "Last Contacted",
+        // The API only knows the demo's date, not when the family was last spoken to.
+        header: apiEnabled() ? "Demo Date" : "Last Contacted",
         sortable: true,
         accessor: (row) => row.lastContactedOn,
         render: (row) => (
@@ -303,7 +304,7 @@ export default function AdmissionLeads() {
       },
       {
         key: "actions",
-        header: "Actions",
+        header: "",
         render: (row) => (
           <Button
             variant="soft"
@@ -375,15 +376,19 @@ export default function AdmissionLeads() {
               <DialogHeader>
                 <DialogTitle>{activeLead.childName}</DialogTitle>
                 <DialogDescription>
-                  Parent: {activeLead.parentName} · {activeLead.phone} · Source: {activeLead.source}
+                  Parent: {activeLead.parentName} · {activeLead.phone}
+                  {/* The API does not record where a lead came from. */}
+                  {!apiEnabled() && ` · Source: ${activeLead.source}`}
                 </DialogDescription>
               </DialogHeader>
 
               <div className="flex items-center gap-2">
                 <Badge variant={STAGE_BADGE[activeLead.conversionStage]}>{activeLead.conversionStage}</Badge>
-                <Badge variant="outline" className="gap-1">
-                  <Sparkles className="h-3 w-3" /> {activeLead.recommendedCourse}
-                </Badge>
+                {activeLead.recommendedCourse !== "—" && (
+                  <Badge variant="outline" className="gap-1">
+                    <Sparkles className="h-3 w-3" /> {activeLead.recommendedCourse}
+                  </Badge>
+                )}
               </div>
 
               {/* Demo record: every demo this parent has taken, with teacher + auto fee. */}

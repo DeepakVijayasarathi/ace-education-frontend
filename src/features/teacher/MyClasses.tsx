@@ -51,16 +51,23 @@ const STATUS_FILTERS: { value: string; label: string }[] = [
 
 
 function sessionSubtitle(session: ClassSession) {
-  if (session.batchId) return getBatchById(session.batchId)?.name ?? "General session";
+  if (session.batchId) return session.batchName ?? getBatchById(session.batchId)?.name ?? "General session";
   if (session.courseId) return getCourseById(session.courseId)?.name ?? "General session";
   if (session.type === "demo") return "Demo class";
   return "General session";
 }
 
+/** Live classes carry the students' names; the sample data only their ids. */
+function rosterLabel(session: ClassSession) {
+  if (session.studentNames?.length) return session.studentNames.join(", ");
+  const count = session.childIds.length;
+  return count > 0 ? `${count} student${count === 1 ? "" : "s"}` : "No students yet";
+}
+
 export default function TeacherMyClasses() {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { data: mySessions, error: sessionsError, reload } = useApiData(
+  const { data: mySessions, loading: sessionsLoading, error: sessionsError, reload } = useApiData(
     () => listMySessions().then((sessions) => sessions.map(toFrontendSession)),
     getSessionsForTeacher(TEACHER_ID)
   );
@@ -156,7 +163,7 @@ export default function TeacherMyClasses() {
       sortable: true,
       render: (row) => (
         <div className="min-w-0">
-          <p className="truncate font-semibold text-foreground">{row.title}</p>
+          <p className="whitespace-normal font-semibold text-foreground md:min-w-40 md:max-w-60">{row.title}</p>
           <p className="text-xs text-muted-foreground">
             {row.type === "1:1" ? "1:1" : row.type === "demo" ? "Demo" : "Group"} · {row.duration} min
           </p>
@@ -165,9 +172,10 @@ export default function TeacherMyClasses() {
     },
     {
       key: "batch",
-      header: "Batch / Course",
-      accessor: (row) => sessionSubtitle(row),
-      render: (row) => <span className="text-sm text-muted-foreground">{sessionSubtitle(row)}</span>,
+      // Live classes are titled with their batch name already, so this column says who is in it.
+      header: apiEnabled() ? "Students" : "Batch / Course",
+      accessor: (row) => (apiEnabled() ? rosterLabel(row) : sessionSubtitle(row)),
+      render: (row) => <span className="line-clamp-2 whitespace-normal text-sm text-muted-foreground md:min-w-24 md:max-w-40">{apiEnabled() ? rosterLabel(row) : sessionSubtitle(row)}</span>,
     },
     {
       key: "date",
@@ -288,9 +296,10 @@ export default function TeacherMyClasses() {
             columns={columns}
             rowKey={(row) => row.id}
             searchPlaceholder="Search classes…"
+            loading={sessionsLoading && allSessions.length === 0}
             onRowClick={(row) => setSelected(row)}
-            emptyTitle="No classes match this filter"
-            emptyDescription="Try a different status filter or clear your search."
+            emptyTitle={allSessions.length === 0 ? "No classes yet" : "No classes match this filter"}
+            emptyDescription={allSessions.length === 0 ? "Your classes appear here once they are scheduled." : "Try a different status filter or clear your search."}
             error={apiEnabled() && sessionsError ? sessionsError : null}
             onRetry={reload}
             toolbar={
@@ -312,7 +321,7 @@ export default function TeacherMyClasses() {
         </TabsContent>
 
         <TabsContent value="calendar">
-          <CalendarBoard sessions={calendarEvents} initialMonth={apiEnabled() ? new Date() : new Date(2026, 6, 1)} onSessionClick={(s) => setSelected(s)} />
+          <CalendarBoard sessions={calendarEvents} initialMonth={apiEnabled() ? new Date() : new Date(2026, 6, 1)} onSessionClick={(s) => s.status !== "holiday" && s.status !== "leave" && setSelected(s)} />
         </TabsContent>
       </Tabs>
 
@@ -327,11 +336,11 @@ export default function TeacherMyClasses() {
                 </DialogDescription>
               </DialogHeader>
               <div className="flex flex-col gap-3 text-sm">
-                <div className="flex items-center justify-between rounded-lg bg-muted/50 p-3">
+                <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 p-3">
                   <span className="text-muted-foreground">Batch / Course</span>
-                  <span className="font-medium text-foreground">{sessionSubtitle(selected)}</span>
+                  <span className="text-right font-medium text-foreground">{sessionSubtitle(selected)}</span>
                 </div>
-                <div className="flex items-center justify-between rounded-lg bg-muted/50 p-3">
+                <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 p-3">
                   <span className="text-muted-foreground">Status</span>
                   <SessionStatusBadge status={selected.status} label={sessionStatusLabel(selected)} />
                 </div>
@@ -341,10 +350,10 @@ export default function TeacherMyClasses() {
                     <p className="mt-1 font-medium text-foreground">{parseCancellation(selected.cancellationReason).details}</p>
                   </div>
                 )}
-                <div className="flex items-center justify-between rounded-lg bg-muted/50 p-3">
+                <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 p-3">
                   <span className="text-muted-foreground">Roster</span>
-                  <span className="flex items-center gap-1.5 font-medium text-foreground">
-                    <Users className="h-4 w-4" /> {selected.childIds.length} student{selected.childIds.length === 1 ? "" : "s"}
+                  <span className="flex items-center gap-1.5 text-right font-medium text-foreground">
+                    <Users className="h-4 w-4 shrink-0" /> {rosterLabel(selected)}
                   </span>
                 </div>
               </div>
@@ -405,6 +414,7 @@ export default function TeacherMyClasses() {
                 value={notesDraft}
                 onChange={(e) => setNotesDraft(e.target.value)}
                 rows={6}
+                aria-label="Class notes"
                 placeholder="What did the class cover? Any follow-up for parents to know about?"
               />
               <DialogFooter>

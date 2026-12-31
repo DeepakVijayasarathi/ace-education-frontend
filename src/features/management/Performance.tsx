@@ -13,7 +13,7 @@ import {
 import { PageHeader } from "@/components/PageHeader";
 import { InlineAlert } from "@/components/InlineAlert";
 import { KpiCard } from "@/components/KpiCard";
-import { ChartCard } from "@/components/ChartCard";
+import { ChartCard, shortLabel } from "@/components/ChartCard";
 import { Card } from "@/components/ui/card";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Badge } from "@/components/ui/badge";
@@ -273,6 +273,7 @@ export default function ManagementPerformance() {
                 fontSize={10}
                 interval={utilizationChart.length > 12 ? Math.ceil(utilizationChart.length / 12) - 1 : 0}
                 angle={-90}
+                tickFormatter={shortLabel}
                 textAnchor="end"
                 height={70}
               />
@@ -304,6 +305,7 @@ export default function ManagementPerformance() {
                 fontSize={10}
                 interval={occupancyChart.length > 12 ? Math.ceil(occupancyChart.length / 12) - 1 : 0}
                 angle={-90}
+                tickFormatter={shortLabel}
                 textAnchor="end"
                 height={70}
               />
@@ -321,7 +323,7 @@ export default function ManagementPerformance() {
 
       <Card className="mt-6 p-5">
         <div className="mb-4 flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <Gauge className="h-[18px] w-[18px]" />
           </span>
           <div>

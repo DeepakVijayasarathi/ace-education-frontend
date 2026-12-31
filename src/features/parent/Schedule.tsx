@@ -112,7 +112,7 @@ export default function ParentSchedule() {
       <PageHeader
         eyebrow="Learning"
         title="Schedule &amp; Live Class"
-        description="Upcoming sessions, calendar view and one-click join for your child."
+        description="Upcoming sessions, calendar view and one-click join."
         actions={<CalendarSyncButton />}
       />
       {usingApi && sessionsError && (
@@ -161,7 +161,7 @@ export default function ParentSchedule() {
                     !usingApi
                       ? "New classes will appear here once scheduled."
                       : sessions.length === 0
-                        ? `${child?.name ?? "Your child"}'s class timetable hasn't been set up yet. ACE Education (I) team adds it once the batch is ready, and you'll be notified here as soon as classes are scheduled. If you're expecting classes to have started, please contact your coordinator.`
+                        ? "Your class timetable hasn't been set up yet. The ACE Education (I) team adds it once the batch is ready, and you'll be notified here as soon as classes are scheduled. If you're expecting classes to have started, please contact your coordinator."
                         : "All scheduled classes so far are done. If the course isn't finished, the next classes will appear here as soon as they're scheduled — or contact your coordinator to check."
                   }
                 />
@@ -264,7 +264,7 @@ function ScheduleRow({ session, onCancelled }: { session: ClassSession; onCancel
           {formatDate(session.date, "long")} · {formatTimeLabel(session.startTime)} {getUserTimeZoneAbbreviation()} · {session.teacherName}
         </p>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
         <SessionStatusBadge status={session.status} label={sessionStatusLabel(session)} />
         <ParentCancelClassButton session={session} onCancelled={onCancelled} />
         {joinable ? (
@@ -306,7 +306,7 @@ function PastRow({ session }: { session: ClassSession }) {
           {formatDate(session.date, "long")} · {formatTimeLabel(session.startTime)} {getUserTimeZoneAbbreviation()} · {session.teacherName}
         </p>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <SessionStatusBadge status={session.status} label={sessionStatusLabel(session)} />
         {recInfo ? (
           // Same fix as parent/Dashboard.tsx's RecentRow: recordings live on their own
@@ -314,7 +314,7 @@ function PastRow({ session }: { session: ClassSession }) {
           <Link
             to="/parent/recordings"
             className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors",
+              "inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors",
               recInfo.expired ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary hover:bg-primary/15"
             )}
           >

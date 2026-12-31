@@ -223,7 +223,7 @@ function ContainerLogsPanel({ serverName, services }: { serverName: string; serv
       </CardHeader>
       <div className="flex flex-wrap items-center gap-2">
         <Select value={container} onValueChange={setContainer}>
-          <SelectTrigger className="w-56">
+          <SelectTrigger className="w-56" aria-label="Service">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -505,7 +505,7 @@ export default function AdminServerDetail() {
               error={rangeError ? "Couldn't load this range." : null}
               action={
                 <Select value={historyRange} onValueChange={(v) => setHistoryRange(v as HistoryRange)}>
-                  <SelectTrigger className="w-32">
+                  <SelectTrigger className="w-32 shrink-0" aria-label="Period">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

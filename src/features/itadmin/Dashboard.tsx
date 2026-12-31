@@ -17,6 +17,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { canOpenPage } from "@/lib/nav";
 import { usePortalBase } from "@/lib/portalBase";
 import { useSession } from "@/state/session";
 import { useApiData } from "@/api/hooks";
@@ -74,9 +75,10 @@ function formatCountdown(iso: string): string {
 }
 
 export default function ItAdminDashboard() {
-  const { userName } = useSession();
+  const { userName, role, hasPermission } = useSession();
   const firstName = userName.split(" ")[0] ?? userName;
   const base = usePortalBase();
+  const canOpen = (to: string) => canOpenPage(`${base}${to}`, role, (module) => hasPermission(module, "View"));
 
   const {
     data: summary,
@@ -179,7 +181,9 @@ export default function ItAdminDashboard() {
             <CardDescription>Classes currently in progress, platform-wide.</CardDescription>
           </CardHeader>
           <CardContent className="pt-0">
-            {logDashboard.liveClasses.length === 0 ? (
+            {logDashboardError ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">Couldn&apos;t load the live classes.</p>
+            ) : logDashboard.liveClasses.length === 0 ? (
               <EmptyState icon={Video} title="No class is live" description="Nothing is currently in progress." />
             ) : (
               <div className="space-y-2">
@@ -205,22 +209,24 @@ export default function ItAdminDashboard() {
                 ))}
               </div>
             )}
-            <Link
-              to={`${base}/class-logs`}
-              className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-            >
-              View full activity trail <ArrowRight className="h-3 w-3" />
-            </Link>
+            {canOpen("/class-logs") && (
+              <Link
+                to={`${base}/class-logs`}
+                className="mt-1 inline-flex items-center gap-1 py-2.5 text-xs font-medium text-primary hover:underline"
+              >
+                View full activity trail <ArrowRight className="h-3 w-3" />
+              </Link>
+            )}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
             <CardTitle>Next up</CardTitle>
-            <CardDescription>{nextClass ? formatCountdown(nextClass.scheduledStartAtUtc) : "Nothing scheduled next"}</CardDescription>
+            <CardDescription>{logDashboardError ? "Couldn't load the schedule" : nextClass ? formatCountdown(nextClass.scheduledStartAtUtc) : "Nothing scheduled next"}</CardDescription>
           </CardHeader>
           <CardContent className="pt-0">
-            {!nextClass ? (
+            {logDashboardError ? null : !nextClass ? (
               <EmptyState icon={ArrowRight} title="No upcoming class" description="Nothing found in the schedule." />
             ) : (
               <div>
@@ -239,7 +245,7 @@ export default function ItAdminDashboard() {
         <h2 className="text-base font-semibold text-foreground">Quick links</h2>
         <p className="text-sm text-muted-foreground">Jump straight into the areas your role gives you access to.</p>
         <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {QUICK_LINKS.map((link) => (
+          {QUICK_LINKS.filter((link) => canOpen(link.to)).map((link) => (
             <Link
               key={link.to}
               to={`${base}${link.to}`}

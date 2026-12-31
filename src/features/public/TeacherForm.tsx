@@ -44,6 +44,7 @@ export default function TeacherForm() {
     e.preventDefault();
     const problem =
       form.aadhaarNumber.replace(/[\s-]/g, "").length !== 12 ? "Enter the 12-digit Aadhaar number."
+      : !/^[2-9]\d{11}$/.test(form.aadhaarNumber.replace(/[\s-]/g, "")) ? "That Aadhaar number is not valid. Please check it against your card."
       : !card ? "Upload a photo or PDF of your Aadhaar card."
       : card.size > 5 * 1024 * 1024 ? "The Aadhaar file is larger than 5 MB. Please choose a smaller photo or PDF."
       : workingHoursProblem(hours) ?? (agreed ? null : "Please tick the box at the end to agree.");

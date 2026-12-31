@@ -1,4 +1,4 @@
-/** Where each child stands on each course. */
+/** Where the student stands on each course. */
 import { Check, Sprout } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
@@ -12,16 +12,16 @@ export default function ParentProgress() {
   const { data, loading, error, reload } = useApiData<StudentProgress[]>(getChildrenProgress, []);
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Academics" title="Learning Progress" description="Each child's level, books and assessment results." />
-      {error && <ErrorState title="Couldn't load your child's progress" description={error} onRetry={reload} />}
+      <PageHeader eyebrow="Academics" title="Learning Progress" description="Your level, books and assessment results." />
+      {error && <ErrorState title="Couldn't load your progress" description={error} onRetry={reload} />}
       {!data.length && loading && <p className="text-sm text-muted-foreground">Loading…</p>}
       {!data.length && !loading && !error && (
-        <EmptyState icon={Sprout} title="No progress to show yet" description="Progress will appear here once your child's course levels are set up." />
+        <EmptyState icon={Sprout} title="No progress to show yet" description="Progress will appear here once your course levels are set up." />
       )}
       {data.map((p) => (
         <Card key={`${p.childId}-${p.courseId}`}>
           <CardContent className="pt-6">
-            <h2 className="font-semibold">{p.childName} · {p.courseName}</h2>
+            <h2 className="font-semibold">{p.courseName}</h2>
             <ol className="mt-3 flex flex-col gap-2">
               {p.levels.map((level) => {
                 const result = p.assessments.find((a) => a.levelId === level.id);

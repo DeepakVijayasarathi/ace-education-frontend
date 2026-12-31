@@ -36,6 +36,7 @@ import { getTeacherById, TEACHERS } from "@/data/users";
 import type { BatchStatus } from "@/types";
 import { CHART_PALETTE } from "@/lib/roles";
 import { formatDate } from "@/lib/utils";
+import { localToday } from "@/api/staffAttendance";
 import { apiEnabled, userMessage } from "@/lib/api";
 import { useApiData } from "@/api/hooks";
 import { usePortalBase } from "@/lib/portalBase";
@@ -536,7 +537,7 @@ export default function AdminBatches() {
     setSavingDetail(false);
     setSaveError(null);
     setGenResult(null);
-    setGenStart(b.startDate && b.startDate > new Date().toISOString().slice(0, 10) ? b.startDate : "");
+    setGenStart(b.startDate && b.startDate > localToday() ? b.startDate : "");
     setGenSessionCount("");
     setRoster([]);
     setUnassigned([]);
@@ -938,7 +939,7 @@ export default function AdminBatches() {
                               disabled={removingId === s.childId}
                               title="Remove from batch"
                               aria-label={`Remove ${s.childName} from batch`}
-                              className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                              className="-my-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                             >
                               <X className="h-3.5 w-3.5" />
                             </button>

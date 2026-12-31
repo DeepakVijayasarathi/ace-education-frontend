@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { ArrowLeft, FileText, Plus, RefreshCw, Send } from "lucide-react";
+import { ArrowLeft, FileText, Loader2, Plus, RefreshCw, Send } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
@@ -40,10 +40,12 @@ export function WhatsAppTemplateList() {
         <p className="text-sm text-muted-foreground">Meta checks every new template. Only approved ones can be sent.</p>
         <Button variant="outline" size="sm" onClick={reload} disabled={loading}><RefreshCw className="h-4 w-4" />Check status</Button>
       </div>
-      {!loading && data.length === 0 ? (
+      {loading && data.length === 0 ? (
+        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Loading" />
+      ) : data.length === 0 ? (
         <EmptyState icon={FileText} title="No templates yet" description="Make your first one from a ready example. Meta usually answers within a day." />
       ) : (
-        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {data.map((t, index) => {
             const status = STATUS[t.status] ?? { label: words(t.status), variant: "muted" as const };
             return (

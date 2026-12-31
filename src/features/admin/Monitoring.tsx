@@ -31,6 +31,7 @@ import {
 import { PageHeader } from "@/components/PageHeader";
 import { KpiCard } from "@/components/KpiCard";
 import { EmptyState } from "@/components/EmptyState";
+import { ErrorState } from "@/components/ErrorState";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -455,7 +456,8 @@ function ServerCard({ server }: { server: ServerStatus }) {
                 <button
                   type="button"
                   title={`Restart ${serviceDisplayName(service.name)} — interrupts anything currently using it`}
-                  className="flex h-full items-center border-l border-background/40 bg-muted px-1.5 py-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                  aria-label={`Restart ${serviceDisplayName(service.name)}`}
+                  className="flex h-full items-center border-l border-background/40 bg-muted px-1.5 py-1 [@media(pointer:coarse)]:px-3 [@media(pointer:coarse)]:py-3 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                   onClick={() => setRestartTarget(service.name)}
                 >
                   <PowerOff className="h-3 w-3" />
@@ -829,6 +831,9 @@ export default function AdminMonitoring() {
   const [hubConnected, setHubConnected] = useState(false);
   const summary = liveSummary ?? restSummary;
 
+  // Nothing has ever loaded: say so, instead of the "all clear" an empty summary would show.
+  const nothingLoaded = !!error && summary.generatedAtUtc === "";
+
   // Live push: MonitoringHub broadcasts a fresh summary on its own cycle (see
   // MonitoringBroadcastService) instead of this page polling for one.
   useEffect(() => {
@@ -910,12 +915,20 @@ export default function AdminMonitoring() {
         }
       />
 
-      <AlertsBanner
-        alerts={(summary.activeAlerts ?? []).filter((a) => !isNetworkAlert(a))}
-        loading={loading && summary.servers.length === 0}
-      />
-      <NetworkAlertsLink alerts={summary.activeAlerts ?? []} />
-      <ReadinessCard summary={summary} loading={loading} />
+      {nothingLoaded ? (
+        <div className="mb-6">
+          <ErrorState title="Could not load the server status" description={error ?? undefined} onRetry={reload} />
+        </div>
+      ) : (
+        <>
+          <AlertsBanner
+            alerts={(summary.activeAlerts ?? []).filter((a) => !isNetworkAlert(a))}
+            loading={loading && summary.servers.length === 0}
+          />
+          <NetworkAlertsLink alerts={summary.activeAlerts ?? []} />
+          <ReadinessCard summary={summary} loading={loading} />
+        </>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         <KpiCard
@@ -1004,7 +1017,7 @@ export default function AdminMonitoring() {
           <div className="xl:col-span-2">
             <ServerCardSkeleton />
           </div>
-        ) : summary.servers.length === 0 ? (
+        ) : nothingLoaded ? null : summary.servers.length === 0 ? (
           <div className="xl:col-span-2">
             <EmptyState icon={Server} title="No servers configured" description="Add servers under Monitoring:Servers in the API configuration." />
           </div>
@@ -1024,9 +1037,11 @@ export default function AdminMonitoring() {
         </>
       )}
       {showVideo && <CallQualityIncidentsPanel incidents={summary.callQualityIncidents} looksSystemic={summary.callQualityIncidentsLookSystemic} />}
-      <div className="mt-6">
-        <ScheduledTasksPanel tasks={summary.scheduledTasks ?? []} logServers={remoteServers} />
-      </div>
+      {!nothingLoaded && (
+        <div className="mt-6">
+          <ScheduledTasksPanel tasks={summary.scheduledTasks ?? []} logServers={remoteServers} />
+        </div>
+      )}
       {canDownloadBackups && <DatabaseBackupsPanel />}
 
       {/* Shown even with no history, so the emergency Start now button is there when it is needed. */}

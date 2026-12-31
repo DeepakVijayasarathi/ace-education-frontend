@@ -45,9 +45,8 @@ const STREAK_FLAME_RED = "#DC2626";
 const UPCOMING_DAYS = 30;
 
 /**
- * The child-facing screen. Children have no login of their own, so this is always a parent
- * showing it to (or previewing it for) one of their own children. Everything on it is that
- * child's real data; where there is none yet, it says so.
+ * The child-friendly screen of the signed-in student. Everything on it is that student's real
+ * data; where there is none yet, it says so.
  */
 export default function StudentDashboard() {
   const { children, activeChildId, childrenLoading, childrenError, reloadChildren } = useSession();
@@ -56,19 +55,19 @@ export default function StudentDashboard() {
   if (!apiEnabled() || !child) {
     return (
       <div className="font-display">
-        <PageHeader eyebrow="Student" title="My Learning" description="Classes, books, stars and progress for your child." />
+        <PageHeader eyebrow="Student" title="My Learning" description="Your classes, books, stars and progress." />
         {childrenLoading ? (
           <div role="status" aria-label="Loading" className="space-y-4">
             <Skeleton className="h-40 w-full rounded-2xl" />
             <Skeleton className="h-28 w-full rounded-2xl" />
           </div>
         ) : childrenError ? (
-          <ErrorState title="Couldn't load your children" description={childrenError} onRetry={reloadChildren} />
+          <ErrorState title="Couldn't load your details" description={childrenError} onRetry={reloadChildren} />
         ) : (
           <EmptyState
             icon={Sparkles}
-            title="No child to show yet"
-            description="Sign in with a parent account. Once a child is enrolled, their classes, books and stars appear here."
+            title="Nothing to show yet"
+            description="Once you are enrolled, your classes, books and stars appear here."
           />
         )}
       </div>
@@ -139,7 +138,7 @@ function StudentHome({ child, familyChildren }: { child: SessionChild; familyChi
 
       {loadError && (
         <InlineAlert variant="warning" className="mb-4">
-          Some of {firstName}&apos;s details could not be loaded ({loadError}).
+          Some of your details could not be loaded ({loadError}).
         </InlineAlert>
       )}
 
@@ -193,7 +192,6 @@ function StudentHome({ child, familyChildren }: { child: SessionChild; familyChi
                   <TooltipContent>{joinHint(todaySession)}</TooltipContent>
                 </Tooltip>
               )}
-              <p className="text-center text-xs text-muted-foreground sm:text-right">You can join 10 minutes before it starts</p>
             </div>
           </div>
         ) : (
@@ -374,7 +372,7 @@ function StudentHome({ child, familyChildren }: { child: SessionChild; familyChi
         </Card>
       </div>
 
-      {/* Books & practice sheets (shared with the family) */}
+      {/* Books & practice sheets  */}
       <Card data-tone={5} className="mt-6 p-5">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">

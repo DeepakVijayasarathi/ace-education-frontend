@@ -150,7 +150,7 @@ export default function WhatsAppCampaigns() {
     items.length === 0 ? (
       <EmptyState icon={MessageCircle} title={title} description={description} />
     ) : (
-      <ul className="grid gap-4 xl:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {items.map((c) => (
           <CampaignCard key={c.id} campaign={c} busy={busy === c.id} canSend={data.canSend} onOpen={() => setOpen(c)} onCancel={() => setCancelling(c)} onDelete={() => setDeleting(c)} onRetry={(on) => (on ? setRetrying(c) : void stopRetry(c))} onChange={(s) => void change(c, s)} />
         ))}

@@ -64,7 +64,7 @@ function ToolbarButton({ label, active, onClick, children }: ToolbarButtonProps)
         }
       }}
       className={cn(
-        "flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "flex h-7 w-7 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         active && "bg-primary/10 text-primary"
       )}
     >
@@ -263,18 +263,18 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
                     setLinkOpen(false);
                   }
                 }}
-                className="h-7 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-7 [@media(pointer:coarse)]:h-9 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
               <button
                 type="submit"
-                className="h-7 shrink-0 rounded-md bg-primary px-2 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+                className="h-7 [@media(pointer:coarse)]:h-9 shrink-0 rounded-md bg-primary px-2 text-xs font-medium text-primary-foreground hover:bg-primary/90"
               >
                 Apply
               </button>
               <button
                 type="button"
                 onClick={() => setLinkOpen(false)}
-                className="h-7 shrink-0 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted"
+                className="h-7 [@media(pointer:coarse)]:h-9 shrink-0 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted"
               >
                 Cancel
               </button>

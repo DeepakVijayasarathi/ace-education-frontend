@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AlertTriangle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { getJitsiJoin, type ApiJitsiJoin } from "@/api/sessions";
 import { useSession } from "@/state/session";
 import { userMessage } from "@/lib/api";
@@ -52,6 +53,7 @@ export default function StaffLiveClassroom() {
       <div className="flex h-dvh flex-col items-center justify-center gap-3 bg-brand-navyDark px-6 text-center">
         <AlertTriangle className="h-6 w-6 text-destructive" />
         <p className="max-w-sm text-sm font-medium text-white/80">{error}</p>
+        <Button onClick={leave}>Go back</Button>
       </div>
     );
   }

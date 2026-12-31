@@ -403,7 +403,7 @@ function SubAdminMatrix({ menusByModule, modules }: MenusByModuleProp) {
                 </span>
                 {presets.length > 0 && (
                   <Select value="" onValueChange={applyPreset} disabled={!matrix || saving}>
-                    <SelectTrigger className="h-9 w-40">
+                    <SelectTrigger className="h-9 w-40" aria-label="Apply preset">
                       {/* A direct-child <span> here would pick up SelectTrigger's
                           `[&>span]:line-clamp-1`, which forces `display:-webkit-box`
                           and overrides `flex`, stacking the icon above the text
@@ -573,7 +573,7 @@ function RolePresets({ menusByModule, modules, reloadModules }: MenusByModulePro
   }
 
   function togglePermission(module: PermissionModuleName, action: PermissionActionKey) {
-    if (!draft) return;
+    if (!draft || busy) return;
     setDraft({
       ...draft,
       permissions: draft.permissions.map((p) => (p.module === module ? { ...p, [action]: !p[action] } : p)),
@@ -581,7 +581,7 @@ function RolePresets({ menusByModule, modules, reloadModules }: MenusByModulePro
   }
 
   function toggleModuleRow(module: PermissionModuleName) {
-    if (!draft) return;
+    if (!draft || busy) return;
     const grant = draft.permissions.find((p) => p.module === module)!;
     const allOn = PERMISSION_ACTIONS.every((a) => grant[a.key]);
     setDraft({
@@ -595,13 +595,13 @@ function RolePresets({ menusByModule, modules, reloadModules }: MenusByModulePro
   }
 
   function toggleActionColumn(action: PermissionActionKey) {
-    if (!draft) return;
+    if (!draft || busy) return;
     const allOn = draft.permissions.every((p) => p[action]);
     setDraft({ ...draft, permissions: draft.permissions.map((p) => ({ ...p, [action]: !allOn })) });
   }
 
   function toggleAllPermissions() {
-    if (!draft) return;
+    if (!draft || busy) return;
     const allOn = draft.permissions.every((p) => PERMISSION_ACTIONS.every((a) => p[a.key]));
     setDraft({
       ...draft,
@@ -674,7 +674,7 @@ function RolePresets({ menusByModule, modules, reloadModules }: MenusByModulePro
     <div className="flex flex-col gap-6">
       <ModuleCatalogCard modules={modules} reloadModules={reloadModules} />
       <Card>
-      <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
+      <CardHeader className="flex-col items-start justify-between gap-3 space-y-0 sm:flex-row">
         <div>
           <CardTitle>Role Presets</CardTitle>
           <CardDescription>
@@ -682,7 +682,7 @@ function RolePresets({ menusByModule, modules, reloadModules }: MenusByModulePro
             access. Apply a preset to a relationship manager from the Relationship Managers tab.
           </CardDescription>
         </div>
-        <Button size="sm" onClick={startNew} disabled={!loaded}>
+        <Button size="sm" onClick={startNew} disabled={!loaded || busy}>
           <Plus className="h-3.5 w-3.5" /> New Role
         </Button>
       </CardHeader>
@@ -699,6 +699,8 @@ function RolePresets({ menusByModule, modules, reloadModules }: MenusByModulePro
           {roles.map((role) => (
             <button
               key={role.id}
+              // The editor goes back to the saved role when a save lands, so stay on it until then.
+              disabled={busy}
               onClick={() => selectRole(role)}
               className={cn(
                 "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",

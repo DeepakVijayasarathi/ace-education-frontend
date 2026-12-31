@@ -333,6 +333,7 @@ export default function TeacherResources() {
                           type="button"
                           variant="pill"
                           size="pill"
+                          className="h-auto min-h-7 max-w-full whitespace-normal py-1 text-left"
                           aria-pressed={selectedBatchIds.includes(b.id)}
                           onClick={() => toggleBatch(b.id)}
                         >
@@ -374,13 +375,16 @@ export default function TeacherResources() {
 
       {usingApi && error && (
         <InlineAlert variant="error" bordered className="mb-5">
-          Couldn't load your resources: {error}
+          Couldn't load your resources: {error}{" "}
+          <button type="button" className="underline" onClick={reload}>
+            Retry
+          </button>
         </InlineAlert>
       )}
 
       {usingApi && loading ? (
         <p className="text-sm text-muted-foreground">Loading your resources…</p>
-      ) : resources.length === 0 ? (
+      ) : resources.length === 0 ? error ? null : (
         <EmptyState
           icon={FolderOpen}
           title="No resources yet"

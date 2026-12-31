@@ -28,7 +28,7 @@ const LINK_STAGES: Lead["conversionStage"][] = ["Demo Completed", "Follow-up", "
  * The counsellor's side of the portal admission flow, shown on a lead: issue the parent's payment
  * link for a course at the agreed (discounted) amount, then -- as soon as any payment has come in,
  * even part of it -- click Enroll, which emails the parent's login automatically (or, for a parent
- * with no email, hands the counsellor the mobile login + PIN to send on WhatsApp).
+ * with no email, hands the counsellor the Student ID + PIN to send on WhatsApp).
  */
 export function AdmissionPaymentPanel({
   lead,
@@ -73,13 +73,15 @@ export function AdmissionPaymentPanel({
   const amountNumber = Number(amount);
   const amountValid = amount.trim() !== "" && Number.isFinite(amountNumber) && amountNumber > 0;
 
-  async function copy(id: string, text: string) {
+  async function copy(id: string, text: string): Promise<boolean> {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(id);
       setTimeout(() => setCopied((c) => (c === id ? null : c)), 2000);
+      return true;
     } catch {
       toast({ variant: "error", title: "Couldn't copy", description: "Select the text and copy it manually." });
+      return false;
     }
   }
 
@@ -90,8 +92,8 @@ export function AdmissionPaymentPanel({
     try {
       const result = await sendAdmissionPaymentLink(lead.id, { courseId, amount: amountNumber });
       setShareMessage(result.shareMessage);
-      await copy("link", result.paymentUrl);
-      toast({ variant: "success", title: "Payment link ready", description: "The link is copied - share it with the parent." });
+      const copiedLink = await copy("link", result.paymentUrl);
+      toast({ variant: "success", title: "Payment link ready", description: copiedLink ? "The link is copied - share it with the parent." : "Copy the message below and share it with the parent." });
       onChanged();
     } catch (err) {
       const message = userMessage(err, "Couldn't create the payment link.");
@@ -129,7 +131,7 @@ export function AdmissionPaymentPanel({
     try {
       const enrolled = await verifyAndEnrollLead(lead.id);
       if (enrolled.issuedLogin) {
-        // No email on file: nothing was emailed, so hand the counsellor the mobile login + PIN once.
+        // No email on file: nothing was emailed, so hand the counsellor the Student ID + PIN once.
         onIssuedLogin?.(enrolled.issuedLogin);
         toast({ variant: "success", title: "Enrolled", description: "Send the parent their login on WhatsApp." });
       } else {
@@ -200,8 +202,8 @@ export function AdmissionPaymentPanel({
           )}
           {lead.paymentLinkUrl && (
             <div className="flex flex-col gap-1.5">
-              <div className="flex items-center gap-2">
-                <Input readOnly value={lead.paymentLinkUrl} aria-label="Payment link" className="text-xs" />
+              <div className="flex flex-wrap items-center gap-2">
+                <Input readOnly value={lead.paymentLinkUrl} aria-label="Payment link" className="text-xs sm:w-auto sm:flex-1" />
                 <Button type="button" variant="outline" size="sm" disabled={validity?.expired} onClick={() => copy("existing", lead.paymentLinkUrl!)}>
                   {copied === "existing" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                   {copied === "existing" ? "Copied" : "Copy"}
@@ -274,7 +276,7 @@ export function AdmissionPaymentPanel({
 
           {shareMessage && (
             <div className="flex flex-col gap-2">
-              <pre className="whitespace-pre-wrap rounded-lg bg-background p-3 text-xs text-foreground">{shareMessage}</pre>
+              <pre className="whitespace-pre-wrap break-words rounded-lg [overflow-wrap:anywhere] bg-background p-3 text-xs text-foreground">{shareMessage}</pre>
               <div>
                 <Button type="button" variant="outline" size="sm" onClick={() => copy("msg", shareMessage)}>
                   {copied === "msg" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}

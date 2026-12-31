@@ -26,7 +26,7 @@ export default function ParentDocuments() {
 
   return (
     <div>
-      <PageHeader eyebrow="Admission" title="Documents & ID Card" description="Send us your child's documents (PDF, JPG or PNG, up to 5 MB) and download the student ID card." />
+      <PageHeader eyebrow="Admission" title="Documents & ID Card" description="Send us your documents (PDF, JPG or PNG, up to 5 MB) and download the student ID card." />
       {error && (
         <InlineAlert variant="warning" className="mb-4">
           Could not load your documents ({error}).{" "}
@@ -37,7 +37,7 @@ export default function ParentDocuments() {
       )}
       {loading && records.length === 0 && <Skeleton className="h-40 w-full" />}
       {!loading && !error && records.length === 0 && (
-        <EmptyState icon={FileCheck2} title="No students yet" description="Documents appear here once your child is admitted." />
+        <EmptyState icon={FileCheck2} title="No documents yet" description="Documents appear here once your admission is complete." />
       )}
       <div className="space-y-4">
         {records.map((record) => (

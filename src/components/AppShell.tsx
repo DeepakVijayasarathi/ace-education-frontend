@@ -7,7 +7,8 @@ import { FloatingNotes } from "@/components/FloatingNotes";
 import { DoubtChatbot } from "@/components/DoubtChatbot";
 import { ParentFeedbackPrompt } from "@/components/ParentFeedbackPrompt";
 import { PageTransition } from "@/components/PageTransition";
-import { NAV_BY_ROLE, type NavSection } from "@/lib/nav";
+import { NoAccess } from "@/components/NoAccess";
+import { canOpenPage, NAV_BY_ROLE, type NavSection } from "@/lib/nav";
 import { activeNavItem, PageIconContext, tonesByPath } from "@/lib/pageTone";
 import { ROLE_META } from "@/lib/roles";
 import { useSession } from "@/state/session";
@@ -41,7 +42,7 @@ const SKIN_ACCENT = "#FFD24A";
 const SUBADMIN_PRESET_PORTALS: Role[] = ["coordinator", "admission", "management", "itadmin", "executive"];
 
 export function AppShell({ role, children }: AppShellProps) {
-  const { setRole, permissions, activeChildId } = useSession();
+  const { role: sessionRole, setRole, permissions, hasPermission, activeChildId } = useSession();
   const { t } = useI18n();
   const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -156,7 +157,12 @@ export function AppShell({ role, children }: AppShellProps) {
       cancelled = true;
     };
   }, [role, canCustomiseMenu]);
-  const shownSections = applyMenuOrder(apiSections ?? NAV_BY_ROLE[role], menuOrder);
+  const canOpen = (path: string) => canOpenPage(path, sessionRole, (module) => hasPermission(module, "View"));
+  // Until the saved menu arrives, the built-in one must not offer pages this account can't open.
+  const fallbackSections = NAV_BY_ROLE[role]
+    .map((section) => ({ ...section, items: section.items.filter((item) => canOpen(item.to)) }))
+    .filter((section) => section.items.length > 0);
+  const shownSections = applyMenuOrder(apiSections ?? fallbackSections, menuOrder);
   const activeItem = activeNavItem(shownSections, pathname);
   const pageTone = (activeItem && tonesByPath(shownSections).get(activeItem.to)) ?? 0;
 
@@ -238,7 +244,16 @@ export function AppShell({ role, children }: AppShellProps) {
         >
           <TimezoneMismatchBanner />
           <PageIconContext.Provider value={activeItem?.icon ?? null}>
-            <PageTransition>{children}</PageTransition>
+            <PageTransition>
+              {canOpen(pathname) ? (
+                children
+              ) : (
+                <NoAccess
+                  home={meta.homePath}
+                  permissionsPath={canOpen(`${meta.homePath}/permissions`) ? `${meta.homePath}/permissions` : undefined}
+                />
+              )}
+            </PageTransition>
           </PageIconContext.Provider>
           {/* FloatingNotes/DoubtChatbot anchor. `position: fixed` (the previous approach) pins
               a button to the viewport corner regardless of how much real content the page has,

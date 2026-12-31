@@ -27,7 +27,7 @@ import {
   toFrontendLeave,
   type ApiLeaveAllowanceStatus,
 } from "@/api/academicOps";
-import { localToUtcIso } from "@/lib/datetime";
+import { localToUtcIso, utcIsoToLocalDateTime } from "@/lib/datetime";
 import { formatDate, formatDateRange, formatTimeLabel } from "@/lib/utils";
 import type { ClassSession, LeaveRequest } from "@/types";
 
@@ -90,18 +90,19 @@ export default function TeacherLeave() {
     .filter((s) => sessionDateTime(s) > now)
     .sort((a, b) => sessionDateTime(a).getTime() - sessionDateTime(b).getTime());
 
-  const { data: fetchedLeaves, error: leavesError, reload: reloadLeaves } = useApiData(
+  const { data: fetchedLeaves, loading: leavesLoading, error: leavesError, reload: reloadLeaves } = useApiData(
     () => listMyLeave().then((items) => items.map(toFrontendLeave)),
     getLeavesForTeacher(TEACHER_ID)
   );
   const [leaves, setLeaves] = useState<LeaveRequest[]>(() => (apiEnabled() ? [] : getLeavesForTeacher(TEACHER_ID)));
   useEffect(() => setLeaves(fetchedLeaves), [fetchedLeaves]);
-  const todayStr = now.toISOString().slice(0, 10);
+  const todayStr = utcIsoToLocalDateTime(now.toISOString()).date;
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [reason, setReason] = useState("");
   const [confirmation, setConfirmation] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [cancelTarget, setCancelTarget] = useState<LeaveRequest | null>(null);
 
   useEffect(() => {
@@ -202,7 +203,7 @@ export default function TeacherLeave() {
         ) ?? null)
       : null;
 
-  const canSubmit = rangeValid && reason.trim().length > 0 && !overlappingLeave;
+  const canSubmit = rangeValid && reason.trim().length > 0 && !overlappingLeave && !submitting;
 
   function resetForm() {
     setFromDate("");
@@ -223,6 +224,7 @@ export default function TeacherLeave() {
       // those dates regardless of what time each one happens to start/end.
       const startAtUtc = localToUtcIso(fromDate, "00:00");
       const endAtUtc = localToUtcIso(addDays(toDate, 1), "00:00");
+      setSubmitting(true);
       submitLeave({ startAtUtc, endAtUtc, reason: reason.trim() })
         .then((created) => {
           // The request already succeeded server-side by this point — nothing below should
@@ -256,7 +258,8 @@ export default function TeacherLeave() {
           // retry without repicking the range and retyping the reason.
           setSubmitError(userMessage(err));
           toast({ variant: "error", title: "Couldn't submit leave request", description: userMessage(err) });
-        });
+        })
+        .finally(() => setSubmitting(false));
       return;
     }
 
@@ -481,8 +484,13 @@ export default function TeacherLeave() {
 
               <div>
                 <Button disabled={!canSubmit} onClick={handleSubmit}>
-                  Submit Leave Request
+                  {submitting && <Loader2 className="h-4 w-4 animate-spin" />} {submitting ? "Submitting…" : "Submit Leave Request"}
                 </Button>
+                {!submitting && !overlappingLeave && (!rangeValid || !reason.trim()) && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {!rangeValid ? "Pick a from date and a to date." : "Type a reason above to send this request."}
+                  </p>
+                )}
               </div>
             </div>
           )}
@@ -612,7 +620,9 @@ export default function TeacherLeave() {
 
       <div className="mt-6">
         <h2 className="mb-3 text-base font-semibold text-foreground">Leave History</h2>
-        {leaves.length === 0 && !leavesError ? (
+        {leaves.length === 0 && leavesLoading ? (
+          <p className="text-sm text-muted-foreground">Loading your leave requests…</p>
+        ) : leaves.length === 0 && !leavesError ? (
           <EmptyState icon={Clock} title="No leave requests yet" description="Your submitted leave requests will appear here." />
         ) : (
           <DataTable
@@ -632,7 +642,7 @@ export default function TeacherLeave() {
         title="Cancel this leave request?"
         description={
           cancelTarget
-            ? `Your leave request for "${cancelTarget.session}" on ${
+            ? `Your leave request for ${
                 cancelTarget.startAtUtc && cancelTarget.endAtUtc
                   ? formatDateRange(cancelTarget.startAtUtc, cancelTarget.endAtUtc)
                   : formatDate(cancelTarget.date, "long")
@@ -640,6 +650,7 @@ export default function TeacherLeave() {
             : undefined
         }
         confirmLabel="Cancel Request"
+        cancelLabel="Keep request"
         destructive
         onConfirm={() => {
           if (!cancelTarget) return;

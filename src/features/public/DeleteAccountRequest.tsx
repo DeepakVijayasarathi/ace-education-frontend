@@ -37,12 +37,12 @@ export default function DeleteAccountRequest() {
           <Mark>Delete your ACE Education (I) account</Mark>
         </h1>
         <p className="mt-4">
-          This is for parent and teacher accounts of the ACE Education (I) website and apps. If you can sign in, open My Account and choose
+          This is for student and teacher accounts of the ACE Education (I) website and apps. If you can sign in, open My Account and choose
           "Delete my account". Otherwise, send the request below. We will contact you to confirm it is you before anything is deleted.
         </p>
         {(["parent", "teacher"] as const).map((kind) => (
           <section key={kind} className="mt-6">
-            <h2 className="text-lg font-semibold text-brand-primary">{kind === "parent" ? "Parent accounts" : "Teacher accounts"}</h2>
+            <h2 className="text-lg font-semibold text-brand-primary">{kind === "parent" ? "Student accounts" : "Teacher accounts"}</h2>
             <p className="mt-2 font-semibold">Deleted</p>
             <ul className="list-disc pl-5">
               {DELETION_TEXT[kind].removed.map((item) => (

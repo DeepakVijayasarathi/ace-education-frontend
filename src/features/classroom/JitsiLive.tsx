@@ -2976,7 +2976,7 @@ export default function JitsiLive({
                 {waitedMinutes >= 2 && (
                   <div className="mt-2 flex flex-col items-center gap-2 text-xs text-brand-amber">
                     <p>Taking longer than usual? Please refresh, or check with your teacher that the class has started.</p>
-                    <Button size="sm" variant="outline" onClick={() => window.location.reload()}>
+                    <Button size="sm" variant="outline" className="text-foreground" onClick={() => window.location.reload()}>
                       Refresh
                     </Button>
                   </div>
@@ -2999,7 +2999,7 @@ export default function JitsiLive({
             <AlertTriangle className="h-4 w-4 shrink-0 translate-y-0.5 text-red-300" />
             <div className="flex flex-col gap-3">
               <p className="font-medium">{error}</p>
-              <Button size="sm" variant="outline" className="self-start" onClick={() => window.location.reload()}>
+              <Button size="sm" variant="outline" className="self-start text-foreground" onClick={() => window.location.reload()}>
                 Try again
               </Button>
             </div>

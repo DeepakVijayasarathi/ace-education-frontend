@@ -28,7 +28,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { InlineAlert } from "@/components/InlineAlert";
 import { useToast } from "@/hooks/use-toast";
 import { useSession } from "@/state/session";
-import { formatDate, formatPercent } from "@/lib/utils";
+import { formatDate, formatPercent, formatTimeLabel } from "@/lib/utils";
 import { utcIsoToLocalDateTime } from "@/lib/datetime";
 import { CHART_PALETTE } from "@/lib/roles";
 import { apiEnabled, userMessage } from "@/lib/api";
@@ -227,8 +227,8 @@ export default function SubAdminDashboard() {
               batchesLoading || batchesError ? null : `${activeBatches} active batches`,
               !canSeeReports || summaryLoading || summaryError ? null : `${formatPercent(liveOccupancy)} avg occupancy`,
             ].filter(Boolean).join(" · ") || (batchesLoading ? "Loading…" : "Figures unavailable right now"),
-            ctaLabel: "View batch report",
-            to: `${base}/reports`,
+            ctaLabel: canSeeReports ? "View batch report" : "View batches",
+            to: canSeeReports ? `${base}/reports` : `${base}/batches`,
           },
         ]
       : []),
@@ -243,8 +243,8 @@ export default function SubAdminDashboard() {
               sessionsLoading || sessionsError ? null : `${sessionsToday} sessions today`,
               !canSeeReports || summaryLoading || summaryError ? null : `${formatPercent(attendanceRate)} attendance this month`,
             ].filter(Boolean).join(" · ") || (sessionsLoading ? "Loading…" : "Figures unavailable right now"),
-            ctaLabel: "View attendance report",
-            to: `${base}/reports`,
+            ctaLabel: canSeeReports ? "View attendance report" : "View sessions",
+            to: canSeeReports ? `${base}/reports` : `${base}/sessions`,
           },
         ]
       : []),
@@ -451,7 +451,7 @@ export default function SubAdminDashboard() {
               <Card className="h-full transition-colors hover:border-primary/40">
                 <CardContent className="flex h-full flex-col gap-3 p-5">
                   <span
-                    className="flex h-10 w-10 items-center justify-center rounded-xl"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
                     style={{ backgroundColor: `${card.color}1A`, color: card.color }}
                   >
                     <card.icon className="h-5 w-5" />
@@ -531,7 +531,7 @@ export default function SubAdminDashboard() {
                     {todaysSessions.map((sess) => (
                       <Link key={sess.id} to={`${base}/sessions`} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0 hover:text-primary">
                         <span className="min-w-0 truncate text-sm font-medium text-foreground">
-                          {sess.startTime} · {sess.title}
+                          {formatTimeLabel(sess.startTime)} · {sess.title}
                         </span>
                         <span className="shrink-0 text-xs text-muted-foreground">{sess.teacherName}</span>
                       </Link>
@@ -550,7 +550,7 @@ export default function SubAdminDashboard() {
           <CardContent className="p-5">
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <History className="h-[18px] w-[18px]" />
                 </span>
                 <div>
@@ -602,7 +602,7 @@ export default function SubAdminDashboard() {
 
         <Card className="border-dashed">
           <CardContent className="flex h-full flex-col gap-3 p-5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
               <Lock className="h-5 w-5" />
             </span>
             <div>

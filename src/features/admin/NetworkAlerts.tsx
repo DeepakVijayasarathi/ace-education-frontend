@@ -4,6 +4,7 @@ import { AlertOctagon, ArrowLeft, CheckCircle2, RefreshCw, Users, WifiOff } from
 import { PageHeader } from "@/components/PageHeader";
 import { KpiCard } from "@/components/KpiCard";
 import { EmptyState } from "@/components/EmptyState";
+import { ErrorState } from "@/components/ErrorState";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -50,7 +51,7 @@ function dropCount(description: string): string {
 
 export default function NetworkAlerts() {
   const usingApi = apiEnabled();
-  const { data: restSummary, loading, reload } = useApiData(
+  const { data: restSummary, loading, error, reload } = useApiData(
     () => getMonitoringSummary().then(toFrontendMonitoringSummary),
     MONITORING_SUMMARY,
     EMPTY_SUMMARY
@@ -80,6 +81,8 @@ export default function NetworkAlerts() {
 
   const { people, systemWide } = splitNetworkAlerts(summary.activeAlerts ?? []);
   const firstLoad = loading && summary.generatedAtUtc === "";
+  // Nothing has ever loaded: say so, instead of "everything looks fine".
+  const loadError = summary.generatedAtUtc === "" ? error : null;
 
   return (
     <div>
@@ -122,6 +125,7 @@ export default function NetworkAlerts() {
           icon={Users}
           tone={people.length > 0 ? "warning" : "success"}
           loading={firstLoad}
+          error={loadError}
         />
         <KpiCard
           label="Problems affecting everyone"
@@ -130,6 +134,7 @@ export default function NetworkAlerts() {
           icon={AlertOctagon}
           tone={systemWide.length > 0 ? "destructive" : "success"}
           loading={firstLoad}
+          error={loadError}
         />
       </div>
 
@@ -165,6 +170,8 @@ export default function NetworkAlerts() {
               <Skeleton key={i} className="h-10 w-full" />
             ))}
           </div>
+        ) : loadError ? (
+          <ErrorState title="Could not check the connections" description={loadError} onRetry={reload} />
         ) : people.length === 0 ? (
           <EmptyState icon={CheckCircle2} title="Everyone's connection looks fine" description="No one in a live class has a weak connection right now." />
         ) : (

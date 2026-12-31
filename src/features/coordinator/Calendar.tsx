@@ -26,6 +26,7 @@ import {
 import { SESSIONS } from "@/data/sessions";
 import { getBatchById } from "@/data/batches";
 import { getChildById } from "@/data/children";
+import { format } from "date-fns";
 import { apiEnabled, userMessage } from "@/lib/api";
 import { useApiData } from "@/api/hooks";
 import { cancelSession, getJitsiJoin, listSessions, monthWindow, rescheduleSession, scheduleSession, toFrontendSession } from "@/api/sessions";
@@ -267,7 +268,7 @@ export default function CoordinatorCalendar() {
       const newEnd = new Date(newStart.getTime() + session.duration * 60000);
       await rescheduleSession(session.id, newStart.toISOString(), newEnd.toISOString());
       reload();
-      toast({ variant: "success", title: "Session rescheduled", description: `"${session.title}" moved to ${formatDate(nextRescheduleSlot(session).toISOString().slice(0, 10), "long")}.` });
+      toast({ variant: "success", title: "Session rescheduled", description: `"${session.title}" moved to ${formatDate(format(newStart, "yyyy-MM-dd"), "long")}.` });
     } catch (err) {
       const message = userMessage(err, "Could not reschedule this session.");
       toast({ variant: "error", title: "Couldn't reschedule session", description: message });
@@ -540,7 +541,7 @@ export default function CoordinatorCalendar() {
         title="Reschedule this session?"
         description={
           selected
-            ? `"${selected.title}" moves to ${formatDate(nextRescheduleSlot(selected).toISOString().slice(0, 10), "long")} at ${formatTimeLabel(nextRescheduleSlot(selected).toTimeString().slice(0, 5))} — one week from its current slot. The teacher and parents will be notified to confirm.`
+            ? `"${selected.title}" moves to ${formatDate(format(nextRescheduleSlot(selected), "yyyy-MM-dd"), "long")} at ${formatTimeLabel(nextRescheduleSlot(selected).toTimeString().slice(0, 5))} — one week from its current slot. The teacher and parents will be notified to confirm.`
             : undefined
         }
         confirmLabel="Mark Rescheduled"

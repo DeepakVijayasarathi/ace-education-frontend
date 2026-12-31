@@ -39,6 +39,11 @@ function PinBoxes({
 
   function handleKeyDown(index: number, e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "Backspace" && !values[index] && index > 0) refs.current[index - 1]?.focus();
+    // Retyping the digit already there changes nothing, so no change event moves us on.
+    else if (e.key === values[index] && index < PIN_LENGTH - 1) {
+      e.preventDefault();
+      refs.current[index + 1]?.focus();
+    }
   }
 
   const filled = values.filter(Boolean).length;
@@ -99,7 +104,9 @@ export default function ResetPin() {
     e.preventDefault();
     if (!token || !canSubmit) return;
     if (pinValue !== confirmValue) {
-      setError("Those two PINs don't match.");
+      setError("Those two PINs don't match. Type the second one again.");
+      setConfirmPin(Array(PIN_LENGTH).fill(""));
+      document.getElementById("confirm-pin-0")?.focus();
       return;
     }
     setSubmitting(true);
@@ -192,7 +199,7 @@ export default function ResetPin() {
         )}
 
         {!done && (
-          <Link to="/login" className="mt-6 block text-sm font-semibold text-violet-700 hover:underline">
+          <Link to="/login" className="mt-4 block py-2 text-sm font-semibold text-violet-700 hover:underline">
             Back to login
           </Link>
         )}

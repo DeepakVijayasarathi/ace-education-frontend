@@ -99,7 +99,7 @@ export default function StaffAttendancePage() {
         {tab === "day" ? (
           <Input aria-label="Date" type="date" className="w-44" max={localToday()} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
         ) : (
-          <Input aria-label="Month" type="month" className="w-44" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
+          <Input aria-label="Month" type="month" className="w-52" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
         )}
       </div>
 

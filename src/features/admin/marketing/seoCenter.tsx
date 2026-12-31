@@ -32,7 +32,7 @@ export function SeoCenter() {
       {error && <InlineAlert variant="error" className="mb-4">{error}</InlineAlert>}
       {tab === "audit" && <Audit saved={saved} posts={posts} />}
       {tab === "keywords" && <Keywords posts={posts} />}
-      {tab === "appearance" && <Appearance key={JSON.stringify(saved)} saved={saved} onSaved={reload} />}
+      {tab === "appearance" && <Appearance key={JSON.stringify(saved)} saved={saved} loadFailed={!!error} onSaved={reload} />}
       {tab === "technical" && <Technical />}
     </div>
   );
@@ -113,7 +113,7 @@ function Keywords({ posts }: { posts: BlogPost[] }) {
   );
 }
 
-function Appearance({ saved, onSaved }: { saved: Record<string, string>; onSaved: () => void }) {
+function Appearance({ saved, loadFailed, onSaved }: { saved: Record<string, string>; loadFailed: boolean; onSaved: () => void }) {
   const { toast } = useToast();
   const [form, setForm] = useState(saved);
   const [preview, setPreview] = useState<string>("home");
@@ -128,6 +128,8 @@ function Appearance({ saved, onSaved }: { saved: Record<string, string>; onSaved
   async function save() {
     if (!apiEnabled()) return setError("Connect the server to save changes.");
     if (!/^https?:\/\/[^\s/]+/.test(site)) return setError("Website address must start with https://");
+    // Saving writes every page at once, so without the saved words it would blank them all.
+    if (loadFailed) return setError("The saved titles did not load. Refresh the page before you save.");
     setBusy(true);
     setError("");
     try {

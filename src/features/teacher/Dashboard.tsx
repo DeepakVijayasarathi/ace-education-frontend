@@ -22,10 +22,12 @@ import { FeedbackPendingCard } from "@/features/teacher/FeedbackPendingCard";
 import { PersonalMeetingButton } from "@/components/PersonalMeetingButton";
 import { KpiCard } from "@/components/KpiCard";
 import { EmptyState } from "@/components/EmptyState";
+import { ErrorState } from "@/components/ErrorState";
 import { SessionStatusBadge, sessionStatusLabel } from "@/components/StatusBadge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { getSessionsForTeacher } from "@/data/sessions";
 import { getBatchById, BATCHES } from "@/data/batches";
@@ -55,6 +57,9 @@ const TODAY = "2026-07-09";
 
 
 function sessionSubtitle(session: ClassSession) {
+  // Live classes are titled with their batch name already, so say who is in it instead.
+  if (session.studentNames?.length) return `${session.studentNames.length} student${session.studentNames.length === 1 ? "" : "s"}`;
+  if (session.batchName) return "Group class";
   if (session.batchId) return getBatchById(session.batchId)?.name ?? "General session";
   if (session.courseId) return getCourseById(session.courseId)?.name ?? "General session";
   if (session.type === "demo") return "Demo class";
@@ -149,7 +154,7 @@ export default function TeacherDashboard() {
     []
   );
   const { data: apiPending } = useApiData<DemoFeedback[]>(
-    () => listMyDemoBookings().then((b) => b.filter((x) => x.conversionStatus === "DemoScheduled").map(toAwaitingFeedback)),
+    () => listMyDemoBookings().then((b) => b.filter((x) => x.conversionStatus === "DemoScheduled" && !!x.scheduledStartAtUtc && new Date(x.scheduledStartAtUtc) <= new Date()).map(toAwaitingFeedback)),
     []
   );
 
@@ -192,7 +197,7 @@ export default function TeacherDashboard() {
     : [];
   const avgAttendance = usingApi
     ? apiStudentRecords.length > 0
-      ? Math.round((apiStudentRecords.filter((r) => r.status === "Present").length / apiStudentRecords.length) * 100)
+      ? Math.round((apiStudentRecords.filter((r) => r.status !== "Absent").length / apiStudentRecords.length) * 100)
       : 0
     : teacherChildren.length
       ? Math.round(teacherChildren.reduce((sum, c) => sum + (c.attendancePercent ?? 0), 0) / teacherChildren.length)
@@ -293,7 +298,11 @@ export default function TeacherDashboard() {
             <CardDescription>{formatDate(today, "long")}</CardDescription>
           </CardHeader>
           <CardContent className="pt-0">
-            {todaysSessions.length === 0 ? (
+            {todaysSessions.length === 0 && sessionsLoading ? (
+              <Skeleton className="h-20 w-full rounded-xl" />
+            ) : todaysSessions.length === 0 && sessionsError ? (
+              <ErrorState title="Couldn't load your classes" description={sessionsError} onRetry={reloadSessions} />
+            ) : todaysSessions.length === 0 ? (
               <EmptyState icon={CheckCircle2} title="No classes today" description="Enjoy your day off — check back tomorrow for your next session." />
             ) : (
               <div className="flex flex-col gap-3">
@@ -327,6 +336,7 @@ export default function TeacherDashboard() {
                             variant="outline"
                             disabled={copyLinkState?.sessionId === session.id}
                             title="Copy this demo's join link to share manually"
+                            aria-label={copyLinkState?.sessionId === session.id && copyLinkState.status === "failed" ? "Couldn't copy the link" : "Copy demo link"}
                             onClick={() => copyDemoLink(session.id)}
                           >
                             {copyLinkState?.sessionId === session.id ? (
@@ -433,7 +443,11 @@ export default function TeacherDashboard() {
           <CardDescription>Next 7 days — {formatDate(windowStart, "short")} to {formatDate(windowEnd, "short")}</CardDescription>
         </CardHeader>
         <CardContent className="pt-0">
-          {upcoming.length === 0 ? (
+          {upcoming.length === 0 && sessionsLoading ? (
+            <Skeleton className="h-20 w-full rounded-xl" />
+          ) : upcoming.length === 0 && sessionsError ? (
+            <ErrorState title="Couldn't load your classes" description={sessionsError} onRetry={reloadSessions} />
+          ) : upcoming.length === 0 ? (
             <EmptyState icon={CalendarDays} title="Nothing else scheduled this week" description="Your calendar is clear for the next 7 days." />
           ) : (
             <div className="flex flex-col gap-3">

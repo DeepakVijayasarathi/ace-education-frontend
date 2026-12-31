@@ -205,7 +205,7 @@ export default function TeacherPayout() {
                 <p className="text-xs text-muted-foreground">Every batch you're taking, its rate per class, classes taken and total earned for the selected month.</p>
               </div>
               <Select value={`${summaryYear}-${summaryMonth}`} onValueChange={changeSummaryPeriod}>
-                <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-48" aria-label="Month"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {monthOptions.map((o) => (
                     <SelectItem key={`${o.year}-${o.month}`} value={`${o.year}-${o.month}`}>{o.label}</SelectItem>
@@ -236,7 +236,7 @@ export default function TeacherPayout() {
                   <TableBody>
                     {summary.batches.map((b) => (
                       <TableRow key={b.batchId ?? b.batchName}>
-                        <TableCell className="font-medium text-foreground">{b.batchName}</TableCell>
+                        <TableCell className="min-w-40 whitespace-normal font-medium text-foreground">{b.batchName}</TableCell>
                         <TableCell className="text-muted-foreground">{b.ratePerClass ? formatCurrency(b.ratePerClass) : <span title="No payout rate has been set for this batch yet — please ask the admin.">Not set</span>}</TableCell>
                         <TableCell>{b.classesTaken}</TableCell>
                         <TableCell className="font-semibold text-foreground">{formatCurrency(b.totalEarned)}</TableCell>
@@ -251,15 +251,15 @@ export default function TeacherPayout() {
                     )}
                     {summary.adjustments.map((adjustment) => (
                       <TableRow key={adjustment.id}>
-                        <TableCell className="font-medium text-foreground">
+                        <TableCell className="min-w-40 whitespace-normal font-medium text-foreground">
                           {adjustment.note || ITEM_TYPE_LABEL[adjustment.type] || "Payout adjustment"}
                         </TableCell>
                         <TableCell className="text-muted-foreground">
-                          {adjustment.amount < 0 ? "Deduction" : "Addition"}
+                          {adjustment.amount < 0 ? "Deduction" : adjustment.amount > 0 ? "Addition" : "No change"}
                         </TableCell>
                         <TableCell>—</TableCell>
                         <TableCell className={cn("font-semibold", adjustment.amount < 0 ? "text-destructive" : "text-success")}>
-                          {adjustment.amount < 0 ? "-" : "+"}{formatCurrency(Math.abs(adjustment.amount))}
+                          {adjustment.amount < 0 ? "-" : adjustment.amount > 0 ? "+" : ""}{formatCurrency(Math.abs(adjustment.amount))}
                         </TableCell>
                       </TableRow>
                     ))}

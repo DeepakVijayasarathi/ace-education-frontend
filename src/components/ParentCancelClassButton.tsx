@@ -74,8 +74,8 @@ export function ParentCancelClassButton({
             <DialogTitle>Cancel this class?</DialogTitle>
             <DialogDescription>
               {session.title} · {formatDate(session.date, "long")} · {formatTimeLabel(session.startTime)} with {session.teacherName}.
-              Your own class is cancelled straight away and a make-up class is scheduled for you; in a group class, your
-              child is marked as not attending and the class goes ahead for the others. The teacher is emailed your reason. Cancellations close {cancelCutoffMinutes} minutes before the class starts.
+              Your own class is cancelled straight away and a make-up class is scheduled for you; in a group class, you
+              are marked as not attending and the class goes ahead for the others. The teacher is emailed your reason. Cancellations close {cancelCutoffMinutes} minutes before the class starts.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-1.5">
@@ -85,7 +85,7 @@ export function ParentCancelClassButton({
               rows={3}
               maxLength={400}
               value={reason}
-              placeholder="e.g. My child is unwell today."
+              placeholder="e.g. Unwell today."
               onChange={(e) => setReason(e.target.value)}
             />
           </div>

@@ -66,8 +66,8 @@ function AdmissionPaymentPage() {
   }
 
   return (
-    <div className="theme-light-scope flex min-h-screen items-center justify-center bg-brand-page px-6 py-10">
-      <div className="w-full max-w-md rounded-3xl bg-white p-8 shadow-[0_24px_70px_-24px_rgba(43,32,20,0.22)] ring-1 ring-brand-ink/[0.04]">
+    <div className="theme-light-scope flex min-h-screen items-center justify-center bg-brand-page px-4 py-10">
+      <div className="w-full max-w-md rounded-3xl bg-white p-6 sm:p-8 shadow-[0_24px_70px_-24px_rgba(43,32,20,0.22)] ring-1 ring-brand-ink/[0.04]">
         <Logo className="mb-6 justify-center" />
 
         {loadError ? (
@@ -75,7 +75,7 @@ function AdmissionPaymentPage() {
             {loadError}
           </p>
         ) : !details ? (
-          <div className="flex justify-center py-8 text-brand-ink/60">
+          <div className="flex justify-center py-8 text-brand-ink/75">
             <Loader2 className="h-6 w-6 animate-spin" />
           </div>
         ) : details.isPaid ? (
@@ -113,7 +113,7 @@ function AdmissionPaymentPage() {
                 </dd>
               </div>
             </dl>
-            <FeeDisclaimer className="mt-2 !text-brand-ink/60" />
+            <FeeDisclaimer className="mt-2 !text-brand-ink/75" />
 
             {termsRequired && (
             <div className="mt-5 rounded-2xl border border-brand-ink/10 p-4">
@@ -157,7 +157,7 @@ function AdmissionPaymentPage() {
               {starting ? "Opening secure payment…" : "Pay now"}
             </Button>
             {termsRequired && !accepted && (
-              <p className="mt-2 text-center text-xs text-brand-ink/60">Accept the Terms &amp; Conditions to continue.</p>
+              <p className="mt-2 text-center text-xs text-brand-ink/75">Accept the Terms &amp; Conditions to continue.</p>
             )}
           </>
         )}

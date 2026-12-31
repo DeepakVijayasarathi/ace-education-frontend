@@ -198,6 +198,20 @@ describe("role presets", () => {
     await waitFor(() => expect(updateRole).toHaveBeenCalledExactlyOnceWith("r-1", expect.objectContaining({ permissions: [billing] })));
   });
 
+  it("stays on the role being saved until the save lands", async () => {
+    vi.mocked(listRoles).mockResolvedValue([role, { ...role, id: "r-2", name: "teacher", displayName: "Teacher" }]);
+    const saved = deferred<typeof role>();
+    vi.mocked(updateRole).mockReturnValue(saved.promise);
+    show();
+    await saveButton();
+    await openRoles();
+    await userEvent.click(await screen.findByRole("button", { name: "Save Role" }));
+
+    expect(screen.getByRole("button", { name: "Teacher" })).toBeDisabled();
+    saved.resolve(role);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Teacher" })).toBeEnabled());
+  });
+
   it("shows the server's reason when saving your own role is refused", async () => {
     const reason = "You cannot edit the role assigned to your own account.";
     vi.mocked(updateRole).mockRejectedValue(new ApiError(403, reason));

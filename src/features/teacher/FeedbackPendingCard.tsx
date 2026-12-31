@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { toast } from "@/hooks/use-toast";
 import { useApiData } from "@/api/hooks";
 import { getFeedbackPending, submitTeacherFeedback, type ApiFeedbackPendingSession } from "@/api/sessions";
 import { apiEnabled, userMessage } from "@/lib/api";
@@ -45,6 +46,7 @@ export function FeedbackPendingCard() {
       await submitTeacherFeedback(target.sessionId, status, note);
       setTarget(null);
       reload();
+      toast({ variant: "success", title: "Feedback saved" });
     } catch (err) {
       setError(userMessage(err, "Could not save the feedback. Please try again."));
     } finally {

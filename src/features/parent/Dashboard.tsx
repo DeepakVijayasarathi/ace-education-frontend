@@ -61,7 +61,7 @@ function apiChildToChild(summary: ApiParentChildSummary, enrolled: boolean, inde
 }
 
 export default function ParentDashboard() {
-  const { t } = useI18n();
+  const { t, tl } = useI18n();
   const { activeChildId, userName, children: familyChildren, childrenError, reloadChildren } = useSession();
   const mockChild = getChildById(activeChildId);
   const [payOpen, setPayOpen] = useState(false);
@@ -144,7 +144,7 @@ export default function ParentDashboard() {
     if (usingApi && dashLoading) {
       return (
         <div>
-          <PageHeader title={t("parent.title")} description={t("parent.description")} />
+          <PageHeader title={tl("Dashboard")} />
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (
               <Skeleton key={i} className="h-24 w-full rounded-xl" />
@@ -155,11 +155,11 @@ export default function ParentDashboard() {
     }
     return (
       <div>
-        <PageHeader title={t("parent.title")} description={t("parent.description")} />
+        <PageHeader title={tl("Dashboard")} />
         {usingApi && dashError ? (
           <ErrorState description={t("parent.loadError")} onRetry={reloadDash} />
         ) : (
-          <EmptyState icon={Sparkles} title={t("parent.noChild")} description={t("parent.noChildDesc")} />
+          <EmptyState icon={Sparkles} title="Your student record isn't ready yet" description="Please contact the ACE Education (I) team so they can set it up." />
         )}
       </div>
     );
@@ -168,14 +168,14 @@ export default function ParentDashboard() {
   return (
     <div>
       <PageHeader
-        eyebrow={t("parent.title")}
+        eyebrow={tl("Dashboard")}
         title={t("parent.welcomeBack", { name: firstName })}
         description={t("parent.howDoing", { name: child.name.split(" ")[0] })}
       />
 
       {childrenError && (
         <InlineAlert variant="warning" className="mt-4">
-          Could not load the list of your children ({childrenError}).{" "}
+          Could not load your student details ({childrenError}).{" "}
           <button type="button" className="underline" onClick={reloadChildren}>
             Retry
           </button>
@@ -248,7 +248,7 @@ export default function ParentDashboard() {
           open={payOpen}
           onOpenChange={setPayOpen}
           amount={invoiceBalance(invoice)}
-          invoiceLabel={`${invoice.courseName} — ${child.name}`}
+          invoiceLabel={invoice.courseName}
           invoiceId={invoice.apiId}
           currency={invoice.currency}
           onInitiated={reloadInvoices}
@@ -387,7 +387,7 @@ function FeeCard({
         <>
           <Button
             size="sm"
-            className="mt-4 w-full !bg-brand-primary !text-white shadow-card hover:!bg-brand-primaryDark disabled:!opacity-60"
+            className="mt-4 w-full"
             onClick={onPay}
             disabled={payDisabled}
           >
@@ -417,7 +417,7 @@ function UpcomingRow({ session, onCancelled }: { session: ClassSession; onCancel
           {formatDate(session.date, "long")} · {formatTimeLabel(session.startTime)} {getUserTimeZoneAbbreviation()} · {session.teacherName}
         </p>
       </div>
-      <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+      <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
         <SessionStatusBadge status={session.status} label={sessionStatusLabel(session)} />
         <ParentCancelClassButton session={session} onCancelled={onCancelled} />
         {joinable ? (
@@ -475,7 +475,7 @@ function RecentRow({ session }: { session: ClassSession }) {
           // the dashboard to Resources instead, which never has recordings on it — reading
           // "No reading books yet" there, a parent had every reason to conclude the recording
           // didn't exist at all rather than that this link just went to the wrong page.
-          <Link to="/parent/recordings" className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
+          <Link to="/parent/recordings" className="-mb-1.5 inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-primary hover:underline">
             <PlayCircle className="h-3 w-3" /> {t("parent.recordingAvailable")}
           </Link>
         )}

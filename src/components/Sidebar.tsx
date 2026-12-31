@@ -40,6 +40,7 @@ export function Sidebar({ sections, roleLabel, roleHex, mobileOpen, onClose, col
   const tones = tonesByPath(sections);
   const closeRef = useRef<HTMLButtonElement>(null);
   const navRef = useRef<HTMLElement>(null);
+  const asideRef = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
 
   // The nav scrolls its own items (overflow-y-auto) independently of the page body, so a
@@ -68,6 +69,13 @@ export function Sidebar({ sections, roleLabel, roleHex, mobileOpen, onClose, col
     closeRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onCloseRef.current();
+      if (event.key !== "Tab" || !asideRef.current) return;
+      // Keep Tab inside the open drawer instead of walking the covered page behind it.
+      const stops = [...asideRef.current.querySelectorAll<HTMLElement>("a[href], button")].filter((el) => el.offsetParent !== null);
+      const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
+      if (document.activeElement !== edge) return;
+      event.preventDefault();
+      (event.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => {
@@ -80,9 +88,12 @@ export function Sidebar({ sections, roleLabel, roleHex, mobileOpen, onClose, col
     <>
       {mobileOpen && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={onClose} />}
       <aside
+        ref={asideRef}
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-sidebar text-sidebar-foreground transition-all duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
-          mobileOpen ? "translate-x-0" : "-translate-x-full max-lg:rtl:translate-x-full",
+          "fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-sidebar text-sidebar-foreground duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
+          // invisible: a closed drawer must not keep its links in the keyboard's tab order.
+          // Opening must not animate visibility, or the close button can't take focus yet.
+          mobileOpen ? "translate-x-0 transition-[transform,width]" : "-translate-x-full transition-all max-lg:invisible max-lg:rtl:translate-x-full",
           "rtl:left-auto rtl:right-0",
           collapsed ? "lg:w-[76px]" : "lg:w-72"
         )}
@@ -93,7 +104,7 @@ export function Sidebar({ sections, roleLabel, roleHex, mobileOpen, onClose, col
             ref={closeRef}
             onClick={onClose}
             aria-label={t("common.closeMenu")}
-            className="rounded-md p-1 text-sidebar-foreground/70 hover:bg-sidebar-foreground/10 lg:hidden"
+            className="-mr-2 rounded-md p-2 text-sidebar-foreground/70 hover:bg-sidebar-foreground/10 lg:hidden"
           >
             <X className="h-5 w-5" />
           </button>

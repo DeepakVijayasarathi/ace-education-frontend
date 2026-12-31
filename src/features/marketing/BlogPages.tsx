@@ -30,7 +30,7 @@ export function BlogList() {
                 <Link to={`/blog/${post.slug}`} className="flex h-full flex-col overflow-hidden rounded-2xl border border-brand-yellow bg-brand-cream transition-shadow hover:shadow-lg">
                   {post.coverImage && <img src={blogImageUrl(post.coverImage)} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover" />}
                   <div className="flex flex-1 flex-col p-5">
-                    <small className="text-xs text-brand-ink/60">{[post.category, date(post)].filter(Boolean).join(" · ")}</small>
+                    <small className="text-xs text-brand-ink/75">{[post.category, date(post)].filter(Boolean).join(" · ")}</small>
                     <h2 className="mt-2 text-lg font-semibold">{post.title}</h2>
                     {post.excerpt && <p className="mt-2 text-sm text-brand-ink/70">{post.excerpt}</p>}
                     <span className="mt-auto pt-4 text-sm font-semibold text-brand-primary">Read article →</span>
@@ -99,7 +99,7 @@ function Article({ slug }: { slug: string }) {
         ) : (
           <>
             <h1 className="mt-4 text-3xl font-semibold leading-tight sm:text-4xl">{post.title}</h1>
-            <small className="mt-3 block text-brand-ink/60">{[post.category, date(post)].filter(Boolean).join(" · ")}</small>
+            <small className="mt-3 block text-brand-ink/75">{[post.category, date(post)].filter(Boolean).join(" · ")}</small>
             {image && <img src={image} alt="" className="mt-6 w-full rounded-2xl" />}
             <div className="mt-4 text-[15px]">
               <Markdown text={post.content} />

@@ -93,7 +93,7 @@ export default function DeletionRequests() {
 
   return (
     <div>
-      <PageHeader eyebrow="Accounts" title="Account Deletion" description="Parents and teachers who asked for their account to be deleted." />
+      <PageHeader eyebrow="Accounts" title="Account Deletion" description="People who asked for their account to be deleted." />
       {(error || actionError) && <InlineAlert variant="error" className="mb-4">{actionError ?? error}</InlineAlert>}
       <DataTable
         data={data}
@@ -135,6 +135,7 @@ export default function DeletionRequests() {
         confirmDisabled={!note.trim()}
         onConfirm={async () => {
           await rejectDeletion(rejecting!.id, note.trim());
+          toast({ title: "Request rejected" });
           reload();
         }}
       >

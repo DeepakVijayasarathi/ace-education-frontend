@@ -129,7 +129,7 @@ export function Testimonials() {
     return () => clearInterval(timer);
   }, [hovering, touched]);
   const arrow =
-    "absolute top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#EDEDED]/90 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-yellow";
+    "absolute top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-[#EDEDED]/90 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-yellow";
 
   return (
     <div
@@ -156,9 +156,9 @@ export function Testimonials() {
           <ChevronRight className="h-[34px] w-[34px]" strokeWidth={2.5} />
         </button>
       </div>
-      <div className="mt-2.5 flex justify-center">
+      <div className="flex justify-center">
         {TESTIMONIALS.map((t, i) => (
-          <button key={t.from} type="button" onClick={() => show(i)} className="p-1.5" aria-label={`Show review ${i + 1}`} aria-current={i === index}>
+          <button key={t.from} type="button" onClick={() => show(i)} className="px-2.5 py-4" aria-label={`Show review ${i + 1}`} aria-current={i === index}>
             <span className={cn("block h-1.5 w-1.5 rounded-full", i === index ? "bg-black" : "bg-black/20")} />
           </button>
         ))}
@@ -175,7 +175,7 @@ function ChatButton({ label, color, href }: { label: string; color: string; href
       rel="noreferrer"
       aria-label={label}
       title={label}
-      className="block h-[54px] w-[54px] rounded-full shadow-[0_16px_24px_rgba(73,104,126,0.16)] transition-transform hover:scale-105"
+      className="block h-11 w-11 rounded-full sm:h-[54px] sm:w-[54px] shadow-[0_16px_24px_rgba(73,104,126,0.16)] transition-transform hover:scale-105"
     >
       <svg viewBox="0 0 39 39" aria-hidden="true">
         <circle cx="19.44" cy="19.44" r="19.44" fill={color} />
@@ -195,7 +195,7 @@ export function SiteLayout({ children, seo }: { children: ReactNode; seo?: SeoMe
   const navLink =
     "whitespace-nowrap rounded px-[11px] py-1 font-[Outfit] text-[16px] font-medium leading-[26px] tracking-[0.7px] text-black hover:text-brand-primary xl:px-[15px]";
   const footTitle = "font-[Inter] text-[20px] font-semibold leading-[26px]";
-  const footList = "mt-5 space-y-[5px]";
+  const footList = "mt-5 space-y-[5px] max-lg:space-y-0 max-lg:[&_a]:inline-block max-lg:[&_a]:py-1.5";
   const footIcon = "h-[19px] w-[19px] shrink-0 fill-current text-brand-primary";
 
   // A new page starts at the top; a #programme link lands on that programme.
@@ -258,7 +258,7 @@ export function SiteLayout({ children, seo }: { children: ReactNode; seo?: SeoMe
               Enroll Now
             </Link>
             <DropdownMenu>
-              <DropdownMenuTrigger className="rounded-[3px] bg-brand-yellow p-1 text-brand-primary lg:hidden" aria-label="Open menu">
+              <DropdownMenuTrigger className="rounded-[3px] bg-brand-yellow p-2 text-brand-primary lg:hidden" aria-label="Open menu">
                 <Menu className="h-6 w-6" strokeWidth={3} />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
@@ -292,7 +292,7 @@ export function SiteLayout({ children, seo }: { children: ReactNode; seo?: SeoMe
               href="https://www.instagram.com/ace_educationbhavikaandvinita/?hl=en"
               target="_blank"
               rel="noreferrer"
-              className="mt-[34px] inline-flex rounded-[3px] bg-brand-primary p-1.5 text-white"
+              className="mt-[34px] inline-flex rounded-[3px] bg-brand-primary p-2.5 text-white"
               aria-label="Instagram"
             >
               <Instagram className="h-4 w-4" />
@@ -392,7 +392,7 @@ export function SiteLayout({ children, seo }: { children: ReactNode; seo?: SeoMe
         </p>
       </footer>
 
-      <div className="fixed bottom-6 right-[29px] z-40 flex flex-col gap-2">
+      <div className="fixed bottom-4 right-2 sm:bottom-6 sm:right-[29px] z-40 flex flex-col gap-2">
         <ChatButton label="Chat on WhatsApp" color="#49E670" href="https://wa.me/919823489777" />
         <ChatButton label="Book a demo on WhatsApp" color="#1E88E5" href="https://wa.me/919823489777?text=Hi%2C%20I%20would%20like%20to%20book%20a%20demo%20class." />
       </div>

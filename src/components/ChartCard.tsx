@@ -20,6 +20,9 @@ interface ChartCardProps {
   emptyMessage?: string;
 }
 
+/** Sideways axis names have room for about 14 letters; longer ones lost their first letters off the card. */
+export const shortLabel = (name: string) => (name.length > 14 ? `${name.slice(0, 13).trimEnd()}…` : name);
+
 export function ChartCard({
   title,
   description,

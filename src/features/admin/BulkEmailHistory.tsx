@@ -3,6 +3,7 @@ import { Loader2, Mail, MessageSquare } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { InlineAlert } from "@/components/InlineAlert";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -17,6 +18,7 @@ import {
   type ApiEmailHistoryItem,
   type EmailNotificationType,
 } from "@/api/reports";
+import { userMessage } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
 
 const STATUS_VARIANT = {
@@ -97,14 +99,17 @@ function BulkEmailPanel() {
   const { data: history, loading, error, reload } = useApiData(getBulkEmailHistory, []);
   const [openBlastId, setOpenBlastId] = useState<string | null>(null);
   const [detail, setDetail] = useState<ApiBulkEmailBlastDetail | null>(null);
+  const [detailError, setDetailError] = useState<string | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
   function openBlast(row: ApiBulkEmailHistoryItem) {
     setOpenBlastId(row.id);
     setDetail(null);
+    setDetailError(null);
     setDetailLoading(true);
     getBulkEmailBlastDetail(row.id)
       .then(setDetail)
+      .catch((err: unknown) => setDetailError(userMessage(err, "Could not load this email.")))
       .finally(() => setDetailLoading(false));
   }
 
@@ -154,6 +159,7 @@ function BulkEmailPanel() {
     <>
       <DataTable
         data={history}
+        loading={loading && history.length === 0}
         columns={columns}
         rowKey={(row) => row.id}
         onRowClick={openBlast}
@@ -164,11 +170,6 @@ function BulkEmailPanel() {
         error={error}
         onRetry={reload}
       />
-      {loading && history.length === 0 && !error && (
-        <div className="flex justify-center py-10 text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" />
-        </div>
-      )}
 
       <Dialog open={openBlastId !== null} onOpenChange={(open) => !open && setOpenBlastId(null)}>
         <DialogContent className="max-w-2xl">
@@ -193,9 +194,9 @@ function BulkEmailPanel() {
               {detail.recipients.map((r) => (
                 <div key={r.id} className="rounded-lg border border-border p-3 text-sm">
                   <div className="flex items-center justify-between gap-3">
-                    <div>
+                    <div className="min-w-0">
                       <p className="font-medium text-foreground">{r.recipientName}</p>
-                      <p className="text-xs text-muted-foreground">{r.email}</p>
+                      <p className="break-all text-xs text-muted-foreground">{r.email}</p>
                     </div>
                     <Badge variant={STATUS_VARIANT[r.status]}>{r.status}</Badge>
                   </div>
@@ -216,6 +217,8 @@ function BulkEmailPanel() {
                 </div>
               ))}
             </div>
+          ) : detailError ? (
+            <InlineAlert variant="error">{detailError}</InlineAlert>
           ) : null}
 
           <DialogFooter>
@@ -284,6 +287,7 @@ function OtherEmailsPanel({ type }: { type?: EmailNotificationType }) {
     <>
       <DataTable
         data={emails}
+        loading={loading && emails.length === 0}
         columns={columns}
         rowKey={(row) => row.id}
         searchPlaceholder="Search by subject or recipient…"
@@ -295,11 +299,6 @@ function OtherEmailsPanel({ type }: { type?: EmailNotificationType }) {
         error={error}
         onRetry={reload}
       />
-      {loading && emails.length === 0 && !error && (
-        <div className="flex justify-center py-10 text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" />
-        </div>
-      )}
     </>
   );
 }

@@ -58,7 +58,7 @@ export function LeaveCancellationReport() {
         <Input
           id="leave-report-month"
           type="month"
-          className="w-48"
+          className="w-52"
           value={monthValue}
           max={currentMonthValue()}
           onChange={(e) => e.target.value && setMonthValue(e.target.value)}

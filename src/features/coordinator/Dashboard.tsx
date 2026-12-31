@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { PersonalMeetingButton } from "@/components/PersonalMeetingButton";
 import { KpiCard } from "@/components/KpiCard";
 import { EmptyState } from "@/components/EmptyState";
+import { ErrorState } from "@/components/ErrorState";
 import { SessionStatusBadge } from "@/components/StatusBadge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -46,7 +47,7 @@ export default function CoordinatorDashboard() {
   // coordinator/Availability.tsx and Calendar.tsx for the identical call — this dashboard
   // widget was the one place still calling it unconditionally.
   const canSeeLeave = !usingApi || hasPermission("LeaveManagement", "View");
-  const { data: apiSessions, loading: sessionsLoading, error: sessionsError } = useApiData<ClassSession[]>(() => listSessions(weekWindow()).then((s) => s.map(toFrontendSession)), SESSIONS);
+  const { data: apiSessions, loading: sessionsLoading, error: sessionsError, reload: reloadSessions } = useApiData<ClassSession[]>(() => listSessions(weekWindow()).then((s) => s.map(toFrontendSession)), SESSIONS);
   const { data: apiLeaves, loading: leavesLoading, error: leavesError } = useApiData<LeaveRequest[]>(
     () => (canSeeLeave ? listLeave().then((l) => l.map(toFrontendLeave)) : Promise.resolve([])),
     LEAVE_REQUESTS
@@ -141,6 +142,8 @@ export default function CoordinatorDashboard() {
                   <Skeleton key={i} className="h-[68px] w-full rounded-xl" />
                 ))}
               </div>
+            ) : sessionsError ? (
+              <ErrorState title="Couldn't load today's sessions" onRetry={reloadSessions} />
             ) : todaySessions.length === 0 ? (
               <EmptyState icon={CalendarClock} title="No sessions today" description="There are no classes scheduled for today." />
             ) : (

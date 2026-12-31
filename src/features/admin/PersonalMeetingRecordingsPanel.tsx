@@ -90,7 +90,7 @@ export function PersonalMeetingRecordingsPanel({ canDelete = true }: { canDelete
 
       {loading ? (
         <p className="mt-6 text-sm text-muted-foreground">Loading recordings…</p>
-      ) : items.length === 0 ? (
+      ) : error && items.length === 0 ? null : items.length === 0 ? (
         <EmptyState
           icon={Video}
           title="No personal meeting recordings yet"

@@ -55,7 +55,7 @@ export function DemoMonthlyReportCard() {
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="demo-report-month">Month</Label>
-          <Input id="demo-report-month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-44" />
+          <Input id="demo-report-month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-52" />
         </div>
         <Button onClick={handleDownload} disabled={!apiEnabled() || !month || downloading}>
           {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}

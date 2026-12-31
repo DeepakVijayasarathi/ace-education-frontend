@@ -1,4 +1,4 @@
-import type { ShellRole } from "@/types";
+import type { Role, ShellRole } from "@/types";
 import {
   LayoutDashboard,
   Users,
@@ -531,3 +531,38 @@ export const NAV_BY_ROLE: Record<ShellRole, NavSection[]> = {
   itadmin: ITADMIN_NAV,
   executive: EXECUTIVE_NAV,
 };
+
+/** The View permission the API asks for behind each staff page (the first part of the address after the portal). */
+const PAGES_BY_MODULE: Record<string, string[]> = {
+  Admission: ["student-records", "enrollments", "leads", "demo-scheduling", "demo-teacher-assignment", "demo-feedback", "conversion", "store-inquiries", "parent-feedback", "marketing"],
+  UserManagement: ["users", "search-users", "alumni", "deletion-requests", "staff-attendance", "staff-leave"],
+  CourseBatchManagement: ["courses", "departments", "batches", "quiz-bank", "activity-bank", "exams", "certificates", "lesson-plans", "batch-transfers", "curriculum"],
+  SessionCalendarManagement: ["calendar", "sessions", "recordings", "availability"],
+  ContentAccessManagement: ["resources"],
+  BillingFinance: ["billing", "packages", "payment-mapping", "fee-suspension", "payments", "overdue", "scholarships", "expenses"],
+  Payouts: ["payouts", "payout-approvals", "staff-payroll"],
+  ReportsAnalytics: ["reports", "management-reports", "revenue", "performance"],
+  Communication: ["bulk-email", "email-templates", "progress-reports", "chatbot"],
+  LeaveManagement: ["leave"],
+  SupportTickets: ["support-tickets"],
+  Settings: ["settings", "integrations"],
+  SystemMonitoring: ["monitoring"],
+  ClassSessionLogs: ["class-logs"],
+};
+const MODULE_BY_PAGE = new Map(Object.entries(PAGES_BY_MODULE).flatMap(([module, pages]) => pages.map((page) => [page, module] as const)));
+
+/** Pages the API keeps for Admin and Sub Admin accounts, whatever an Admission Team account is granted. */
+const NOT_FOR_ADMISSION_TEAM = ["overdue", "scholarships", "expenses", "recordings", "class-logs"];
+
+/**
+ * Whether the signed-in account can use a page, so one it can't says so plainly instead of loading
+ * and failing. Display only: the API decides what an account may really see or do.
+ */
+export function canOpenPage(path: string, accountRole: Role | null, canView: (module: string) => boolean): boolean {
+  const [portal, page] = path.split("/").filter(Boolean);
+  if (!page || portal === "teacher" || portal === "parent" || portal === "student") return true;
+  if (accountRole === "admission" && NOT_FOR_ADMISSION_TEAM.includes(page)) return false;
+  // Founder and IT Admin edit everyone's permissions here; for the others it is their own, read-only.
+  const module = page === "permissions" && (portal === "executive" || portal === "itadmin") ? "UserManagement" : MODULE_BY_PAGE.get(page);
+  return !module || canView(module);
+}

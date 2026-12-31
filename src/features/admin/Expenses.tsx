@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Download, Loader2, Receipt } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
@@ -38,6 +38,13 @@ export default function Expenses() {
   const [deleting, setDeleting] = useState<Expense | null>(null);
   const [busy, setBusy] = useState(false);
   const { reload } = list;
+  const formRef = useRef<HTMLFormElement>(null);
+
+  function edit(x: Expense) {
+    setForm({ id: x.id, categoryId: x.categoryId, spentOn: x.spentOn, amount: String(x.amount), payee: x.payee ?? "", paymentMode: x.paymentMode ?? "", note: x.note ?? "" });
+    // The form sits above the list, out of sight on a phone.
+    formRef.current?.scrollIntoView({ block: "center" });
+  }
 
   useEffect(() => {
     const timer = setTimeout(reload, 300);
@@ -98,7 +105,7 @@ export default function Expenses() {
       />
 
       <Card className="mb-4 space-y-3 p-4">
-        <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <form ref={formRef} onSubmit={submit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Input aria-label="Date" type="date" required value={form.spentOn} onChange={(e) => setForm({ ...form, spentOn: e.target.value })} />
           {categorySelect(form.categoryId, (v) => setForm({ ...form, categoryId: v }), "Category", "Choose category", true)}
           <Input aria-label="Amount" type="number" step="0.01" min="0.01" placeholder="Amount (₹)" required value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
@@ -116,9 +123,15 @@ export default function Expenses() {
         </form>
       </Card>
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-4">
-        <Input aria-label="From" type="date" value={filters.from ?? ""} onChange={(e) => setFilters({ ...filters, from: e.target.value })} />
-        <Input aria-label="To" type="date" value={filters.to ?? ""} onChange={(e) => setFilters({ ...filters, to: e.target.value })} />
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          <span className="w-10 shrink-0">From</span>
+          <Input type="date" value={filters.from ?? ""} onChange={(e) => setFilters({ ...filters, from: e.target.value })} />
+        </label>
+        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          <span className="w-10 shrink-0">To</span>
+          <Input type="date" value={filters.to ?? ""} onChange={(e) => setFilters({ ...filters, to: e.target.value })} />
+        </label>
         {categorySelect(filters.categoryId ?? "", (v) => setFilters({ ...filters, categoryId: v }), "Filter by category", "All categories")}
         <Input aria-label="Search" placeholder="Search paid to or note" value={filters.search ?? ""} onChange={(e) => setFilters({ ...filters, search: e.target.value })} />
       </div>
@@ -147,7 +160,7 @@ export default function Expenses() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => setForm({ id: x.id, categoryId: x.categoryId, spentOn: x.spentOn, amount: String(x.amount), payee: x.payee ?? "", paymentMode: x.paymentMode ?? "", note: x.note ?? "" })}
+                  onClick={() => edit(x)}
                 >
                   Edit
                 </Button>

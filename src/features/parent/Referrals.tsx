@@ -1,4 +1,4 @@
-/** A family's share link and the cashback it has earned. */
+/** A student's share link and the cashback it has earned. */
 import { Copy, MessageCircle } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { ErrorState } from "@/components/ErrorState";
@@ -33,7 +33,7 @@ export default function ParentReferrals() {
   const { toast } = useToast();
   const { data, loading, error, reload } = useApiData<Mine>(getMyReferrals, DEMO, NONE);
   const link = data.code ? `${window.location.origin}/enroll?ref=${data.code}` : "";
-  const message = `My child learns with ACE Education (I). Take a look: ${link}`;
+  const message = `We learn with ACE Education (I). Take a look: ${link}`;
 
   async function copy() {
     try {

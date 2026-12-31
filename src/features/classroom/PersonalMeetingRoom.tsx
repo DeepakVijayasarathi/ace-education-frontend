@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { AlertTriangle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useSession } from "@/state/session";
 import { getMyMeetingRoom, getMyMeetingRoomShortLink, type MyMeetingRoom } from "@/api/account";
 import JitsiLive from "./JitsiLive";
@@ -11,7 +13,8 @@ import { userMessage } from "@/lib/api";
  * URL in a new browser tab, which skipped the app's own header/branding entirely.
  */
 export default function PersonalMeetingRoom() {
-  const { userName } = useSession();
+  const { userName, homePath } = useSession();
+  const navigate = useNavigate();
   const [room, setRoom] = useState<MyMeetingRoom | null>(null);
   // The in-call "Invite" button's link — fetched separately (a short /m/<slug> redirect,
   // not the raw long Jitsi URL with its JWT fragment, which reads as broken/suspicious
@@ -44,6 +47,7 @@ export default function PersonalMeetingRoom() {
       <div className="flex h-dvh flex-col items-center justify-center gap-3 bg-brand-navyDark px-6 text-center">
         <AlertTriangle className="h-6 w-6 text-destructive" />
         <p className="max-w-sm text-sm font-medium text-white/80">{error}</p>
+        <Button onClick={() => navigate(homePath || "/", { replace: true })}>Go to my dashboard</Button>
       </div>
     );
   }

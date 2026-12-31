@@ -63,7 +63,7 @@ const COLUMNS: DataTableColumn<AuditEntry>[] = [
       const color = meta?.color ?? "hsl(var(--muted-foreground))";
       return (
         <span
-          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+          className="inline-flex min-w-0 items-center gap-1.5 break-all rounded-full px-2.5 py-0.5 text-xs font-semibold"
           style={{ backgroundColor: `${color}1A`, color }}
         >
           <Icon className="h-3 w-3" />

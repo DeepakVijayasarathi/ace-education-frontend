@@ -118,11 +118,11 @@ export function NotificationPanel() {
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-0">
+      <PopoverContent align="end" collisionPadding={8} className="w-80 max-w-[calc(100vw-1rem)] p-0">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <p className="text-sm font-bold">Notifications</p>
           {unreadCount > 0 && (
-            <button onClick={markAllRead} className="text-xs font-semibold text-primary hover:underline">
+            <button onClick={markAllRead} className="-my-2 rounded-md px-1 py-2 text-xs font-semibold text-primary hover:underline">
               Mark all read
             </button>
           )}

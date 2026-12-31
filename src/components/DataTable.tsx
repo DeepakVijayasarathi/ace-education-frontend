@@ -349,7 +349,7 @@ export function DataTable<T>({
                     </dl>
                   )}
                   {actionCols.length > 0 && (
-                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3" onClick={(e) => e.stopPropagation()}>
+                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3 [&:not(:has(button,a,select,span,p))]:hidden" onClick={(e) => e.stopPropagation()}>
                       {actionCols.map((col) => (
                         <div key={col.key} className="min-w-0 max-w-full [&>div]:flex-wrap">{col.render(row)}</div>
                       ))}
@@ -412,12 +412,18 @@ export function DataTable<T>({
                     </TableHead>
                   )}
                   {columns.map((col) => (
-                    <TableHead key={col.key} className={cn(col.headClassName, col.key === stickyKey && "dt-actions")}>
+                    <TableHead
+                      key={col.key}
+                      aria-sort={sort?.key === col.key ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
+                      // normal-case: a sortable heading is a button, which never inherited the capitals,
+                      // so one table mixed "Name" with "PHONE".
+                      className={cn("normal-case", col.headClassName, col.key === stickyKey && "dt-actions")}
+                    >
                       {col.sortable ? (
                         <button
                           type="button"
                           onClick={() => toggleSort(col.key)}
-                          className="inline-flex items-center gap-1 hover:text-foreground"
+                          className="inline-flex h-10 items-center gap-1 rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           {col.header}
                           {sort?.key === col.key ? (
@@ -488,7 +494,7 @@ export function DataTable<T>({
             <Button
               variant="outline"
               size="icon"
-              className="h-8 w-8"
+              className="h-9 w-9"
               disabled={clampedPage <= 1}
               // Steps from clampedPage, not the raw `page`: an external filter (a toolbar
               // Select, not the search box) can shrink the list while `page` still points
@@ -505,7 +511,7 @@ export function DataTable<T>({
             <Button
               variant="outline"
               size="icon"
-              className="h-8 w-8"
+              className="h-9 w-9"
               disabled={clampedPage >= totalPages}
               onClick={() => goToPage(clampedPage + 1)}
               aria-label="Next page"

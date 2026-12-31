@@ -627,7 +627,7 @@ export default function SubAdminUsers() {
             data={students}
             columns={studentColumns}
             rowKey={(row) => row.id}
-            searchPlaceholder="Search students by name…"
+            searchPlaceholder="Search by name or Student ID…"
             onRowClick={(row) => setDetailChild(row)}
             emptyTitle="No students enrolled yet"
             emptyDescription="Students appear here once their enrollment form is approved by the admission team."
@@ -742,7 +742,7 @@ export default function SubAdminUsers() {
                   <div>
                     <DialogTitle>{detailChild.name}</DialogTitle>
                     <DialogDescription>
-                      {[detailChild.grade, detailChild.age ? `Age ${detailChild.age}` : ""].filter(Boolean).join(" · ")}
+                      {[(detailChild as StudentRow).loginId && `Student ID ${(detailChild as StudentRow).loginId}`, detailChild.grade, detailChild.age ? `Age ${detailChild.age}` : ""].filter(Boolean).join(" · ")}
                     </DialogDescription>
                   </div>
                 </div>
@@ -889,8 +889,12 @@ export default function SubAdminUsers() {
                         try {
                           await updateStudentNotes(detailChild.id, childNotes.trim());
                           setDetailChild(null);
-                        } catch {
-                          /* keep dialog open on failure */
+                          // Without this, reopening the profile showed the old notes and saving again wiped the new ones.
+                          reloadStudents();
+                          toast({ variant: "success", title: "Notes saved" });
+                        } catch (err) {
+                          // Dialog stays open so the typed notes aren't lost.
+                          toast({ variant: "error", title: "Couldn't save the notes", description: userMessage(err, "Could not save the notes.") });
                         } finally {
                           setSavingNotes(false);
                         }

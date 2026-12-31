@@ -376,7 +376,7 @@ export function WhatsAppCampaignForm({ askDetails = false, canReceive, onClose, 
                   <div className="flex flex-wrap gap-1.5">
                     {tokens.map((token) => (
                       <button key={token.key} type="button" data-tone={info.tone}
-                        className="tone-soft rounded-full px-2.5 py-1 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="tone-soft rounded-full px-3 py-2 text-xs font-semibold sm:px-2.5 sm:py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         aria-label={`Add ${token.label} to blank ${key}`}
                         onClick={() => setVariables({ ...variables, [key]: `${variables[key] ?? ""}{${token.key}}`.slice(0, 300) })}>
                         + {token.label}

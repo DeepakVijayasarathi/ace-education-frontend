@@ -120,6 +120,11 @@ function Editor({ id, initial, onClose, onSaved }: { id?: string; initial: BlogP
     setBusy(false);
   }
 
+  function leave() {
+    if (JSON.stringify(p) !== JSON.stringify(initial) && !window.confirm("Leave without saving? What you wrote will be lost.")) return;
+    onClose();
+  }
+
   async function save(published: boolean) {
     if (!p.title.trim() || !p.content.trim()) return setError("A post needs a title and some content.");
     setError("");
@@ -139,7 +144,7 @@ function Editor({ id, initial, onClose, onSaved }: { id?: string; initial: BlogP
     <div className="editor">
       <div className="adm-bar">
         <div>
-          <button type="button" className="link-btn" onClick={onClose}>← All posts</button>
+          <button type="button" className="link-btn" onClick={leave}>← All posts</button>
           <h2>{id ? "Edit post" : "New post"}</h2>
         </div>
         <div className="row">
@@ -293,7 +298,7 @@ export function BlogAdmin() {
         </div>
         {loading ? (
           <Loading />
-        ) : !posts.length ? (
+        ) : error && !posts.length ? null : !posts.length ? (
           <Empty icon={PenLine} title="No posts yet" description="Click “New post” to write your first one." />
         ) : !rows.length ? (
           <Empty icon={SearchX} title="No posts match" />

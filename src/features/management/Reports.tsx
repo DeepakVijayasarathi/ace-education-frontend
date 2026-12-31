@@ -68,7 +68,7 @@ function SummaryCard({
       <CardContent className="flex flex-1 flex-col p-5">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Icon className="h-[18px] w-[18px]" />
             </span>
             <div>

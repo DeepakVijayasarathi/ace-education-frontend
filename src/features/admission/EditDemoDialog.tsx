@@ -101,6 +101,10 @@ export function EditDemoDialog({ bookingId, onClose, onSaved }: EditDemoDialogPr
 
   async function handleSave() {
     setAttempted(true);
+    if (hasErrors) {
+      // The form is taller than a phone screen: jump to the first field that needs fixing.
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('[role="dialog"] [aria-invalid="true"]')?.focus());
+    }
     if (!bookingId || !booking || hasErrors) return;
     setSaving(true);
     setSaveError(null);

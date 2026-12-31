@@ -128,7 +128,7 @@ export default function ForgotPin() {
 
         <Link
           to="/login"
-          className="mt-6 flex items-center justify-center gap-1.5 text-sm font-semibold text-violet-700 hover:underline"
+          className="mt-4 flex items-center justify-center gap-1.5 py-2 text-sm font-semibold text-violet-700 hover:underline"
         >
           <ArrowLeft className="h-4 w-4" /> Back to login
         </Link>
