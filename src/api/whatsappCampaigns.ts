@@ -138,6 +138,8 @@ export interface CreateCampaign {
   leadGroup?: string;
   offset: number;
   asksDetails: boolean;
+  /** People blocked by Meta's per-person limit get one more try after 24 hours. */
+  autoRetry: boolean;
   /** Left out to send now. */
   scheduledAtUtc?: string;
   consentConfirmed: boolean;
