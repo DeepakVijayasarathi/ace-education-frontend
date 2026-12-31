@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { Bell, Building2, CalendarOff, CheckCircle2, CreditCard, Eye, EyeOff, Globe2, ListTree, Loader2, Mail, MessageCircle, Palette, Pencil, Plug, Plus, Puzzle, Save, Settings2, ShieldAlert, StickyNote, Trash2, type LucideIcon, Video, Wallet, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { InlineAlert } from "@/components/InlineAlert";
+import { TextSizeField } from "@/components/TextSizeField";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -190,6 +191,11 @@ export default function AdminSettings() {
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [savedValues, setSavedValues] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    if (!saved) return;
+    const timer = setTimeout(() => setSaved(false), 2200);
+    return () => clearTimeout(timer);
+  }, [saved]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -277,7 +283,6 @@ export default function AdminSettings() {
     });
 
     setSaved(true);
-    setTimeout(() => setSaved(false), 2200);
     toast({ variant: "success", title: "Settings saved", description: "Your changes are live." });
   }
 
@@ -338,6 +343,15 @@ export default function AdminSettings() {
         </p>
 
         <TabsContent value="general">
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle>Display</CardTitle>
+              <CardDescription>How big text and buttons look for you. This does not change other people's screens.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <TextSizeField id="settings-text-size" />
+            </CardContent>
+          </Card>
           {settingsPending ?? (<>
           <Card>
             <CardHeader>

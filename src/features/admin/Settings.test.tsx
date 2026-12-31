@@ -202,3 +202,9 @@ describe("tabs that save on their own", () => {
     );
   });
 });
+
+it("offers the personal text size even when the shared settings fail to load", async () => {
+  vi.mocked(getSettings).mockRejectedValue(down());
+  show();
+  expect(await screen.findByRole("combobox", { name: "Text size" })).toBeInTheDocument();
+});

@@ -13,6 +13,7 @@ import { getMyAccount, getMyMeetingRoomShortLink, updateMyAccount } from "@/api/
 import { changePin } from "@/api/auth";
 import { getCalendarFeedUrl } from "@/api/sessions";
 import { displayEmail } from "@/lib/parentLogin";
+import { TextSizeField } from "@/components/TextSizeField";
 
 const TIMEZONES = ["Asia/Kolkata", "Asia/Dubai", "Europe/London", "America/New_York", "America/Los_Angeles", "Australia/Sydney"];
 
@@ -212,6 +213,8 @@ export function AccountDialog({
               </Select>
               <p className="text-xs text-muted-foreground">Class times and reminders show in this zone.</p>
             </div>
+
+            <TextSizeField id="acc-text-size" />
 
             {live && (
               <div className="flex flex-col gap-2">
