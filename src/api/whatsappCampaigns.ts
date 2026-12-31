@@ -165,7 +165,8 @@ export function countAudience({ audience, batchId, leadStatus, leadGroup }: Audi
 export const createCampaign = (request: CreateCampaign) =>
   apiFetch<string>(BASE, { method: "POST", body: JSON.stringify(request) });
 
-export const setCampaignStatus = (id: string, status: "Active" | "Paused" | "Cancelled") =>
+/** Sending makes a waiting campaign try again now. */
+export const setCampaignStatus = (id: string, status: "Active" | "Paused" | "Cancelled" | "Sending") =>
   apiFetch<void>(`${BASE}/${id}/status`, { method: "PUT", body: JSON.stringify({ status }) });
 
 export const deleteCampaign = (id: string) => apiFetch<void>(`${BASE}/${id}`, { method: "DELETE" });

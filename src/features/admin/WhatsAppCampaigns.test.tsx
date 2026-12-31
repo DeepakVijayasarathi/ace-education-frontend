@@ -191,6 +191,17 @@ describe("WhatsAppCampaigns", () => {
     );
   });
 
+  it("says why a campaign is waiting and lets staff try again now", async () => {
+    const [first] = DEMO_OVERVIEW.campaigns;
+    const waiting = { ...first, trigger: "Once" as const, status: "Sending" as const };
+    overview = { ...DEMO_OVERVIEW, campaigns: [{ ...waiting, id: "h1", lastError: "On hold: 40 of the last 100 messages failed." }, { ...waiting, id: "h2", lastError: "Payment issue." }] };
+    show();
+    expect(await screen.findByText("On hold: 40 of the last 100 messages failed.")).toBeInTheDocument();
+    expect(screen.getByText("Waiting. WhatsApp said: Payment issue. It tries again every 5 minutes.")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Try again now" })[0]);
+    await waitFor(() => expect(fetchApi).toHaveBeenCalledWith("/api/whatsapp/campaigns/h1/status", { method: "PUT", body: JSON.stringify({ status: "Sending" }) }));
+  });
+
   it("shows an error with a retry", async () => {
     fetchApi.mockRejectedValueOnce(new Error("down"));
     show();
