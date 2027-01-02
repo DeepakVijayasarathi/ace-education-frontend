@@ -135,6 +135,8 @@ export interface ClassSession {
   noShowParty?: "teacher" | "student";
   /** Real batch name from the API (the demo-mode lookup by batchId finds nothing for live data). */
   batchName?: string;
+  /** The batch's course, staff views only. */
+  courseName?: string;
   /** Who the class is for — the batch's active students, or a demo's child — staff views only. */
   studentNames?: string[];
   /** Why and by whom a cancelled class was cancelled ("Cancelled by {name} ({role}): {detail}"). */

@@ -363,6 +363,7 @@ export default function CoordinatorCalendar() {
 
       <Card className="p-5">
         <CalendarBoard
+          timetable
           sessions={sessions}
           initialMonth={usingApi ? new Date() : new Date(2026, 6, 1)}
           onMonthChange={(m) => {

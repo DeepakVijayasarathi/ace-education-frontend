@@ -44,6 +44,8 @@ export interface ApiClassSession {
   demoChildName: string | null;
   /** Staff views: the batch's active students, or a demo's child. */
   studentNames?: string[];
+  /** Staff views: the batch's course. */
+  courseName?: string | null;
 }
 
 const STATUS_FROM_API: Record<ApiClassSession["status"], SessionStatus> = {
@@ -76,6 +78,7 @@ export function toFrontendSession(session: ApiClassSession): ClassSession {
     batchId: session.batchId ?? undefined,
     batchName: session.batchName ?? undefined,
     studentNames: session.studentNames ?? [],
+    courseName: session.courseName ?? undefined,
     cancellationReason: session.cancellationReason ?? undefined,
     parentTimeZones: session.parentTimeZones ?? [],
     demoChildName: session.demoChildName ?? undefined,

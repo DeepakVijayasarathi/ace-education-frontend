@@ -188,6 +188,7 @@ export default function AdminAcademicCalendar() {
 
       <Card className="p-5">
         <CalendarBoard
+          timetable
           sessions={calendarEvents}
           initialMonth={apiEnabled() ? new Date() : new Date(2026, 6, 1)}
           onMonthChange={(m) => {

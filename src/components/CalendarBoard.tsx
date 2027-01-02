@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   addDays,
   addMonths,
+  addWeeks,
   endOfMonth,
   endOfWeek,
   format,
@@ -18,6 +19,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { SESSION_STATUS_COLOR, SESSION_STATUS_LABEL, SESSION_STATUS_TEXT } from "@/components/StatusBadge";
 import { cn, formatTimeLabel } from "@/lib/utils";
 import { holidayNameFromReason } from "@/lib/cancelledBy";
+import { WeekTimetable } from "@/components/WeekTimetable";
 
 interface CalendarBoardProps {
   sessions: ClassSession[];
@@ -26,6 +28,8 @@ interface CalendarBoardProps {
   legendStatuses?: SessionStatus[];
   /** Called whenever the shown month changes, so the page can load just that month's classes. */
   onMonthChange?: (month: Date) => void;
+  /** Staff and teacher calendars: open on the weekly timetable, with a switch to the month. */
+  timetable?: boolean;
 }
 
 const DEFAULT_LEGEND: SessionStatus[] = ["scheduled", "completed", "cancelled", "noshow", "demo", "rescheduled", "holiday", "leave"];
@@ -72,8 +76,11 @@ function DayPopover({
   );
 }
 
-export function CalendarBoard({ sessions, initialMonth, onSessionClick, legendStatuses = DEFAULT_LEGEND, onMonthChange }: CalendarBoardProps) {
+export function CalendarBoard({ sessions, initialMonth, onSessionClick, legendStatuses = DEFAULT_LEGEND, onMonthChange, timetable = false }: CalendarBoardProps) {
   const [cursor, setCursor] = useState(initialMonth ?? new Date());
+  const [view, setView] = useState<"week" | "month">(timetable ? "week" : "month");
+  const monday = startOfWeek(cursor, { weekStartsOn: 1 });
+  const move = (by: 1 | -1) => setCursor((c) => (view === "week" ? addWeeks(c, by) : by === 1 ? addMonths(c, 1) : subMonths(c, 1)));
   const onMonthChangeRef = useRef(onMonthChange);
   onMonthChangeRef.current = onMonthChange;
   useEffect(() => {
@@ -103,19 +110,25 @@ export function CalendarBoard({ sessions, initialMonth, onSessionClick, legendSt
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         {/* aria-live: Prev/Next/Today swap this text without moving focus — without it, a
             screen-reader user who clicked "Next month" has no way to know the grid changed
             unless they re-navigate back to this heading. */}
-        <h3 className="text-lg font-bold tracking-tight" aria-live="polite">{format(cursor, "MMMM yyyy")}</h3>
-        <div className="flex items-center gap-1.5">
+        <h3 className="text-lg font-bold tracking-tight" aria-live="polite">{view === "week" ? `${format(monday, "d MMM")} – ${format(addDays(monday, 6), "d MMM yyyy")}` : format(cursor, "MMMM yyyy")}</h3>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {timetable &&
+            (["week", "month"] as const).map((v) => (
+              <Button key={v} variant={view === v ? "default" : "outline"} size="sm" className="h-8" aria-pressed={view === v} onClick={() => setView(v)}>
+                {v === "week" ? "Timetable" : "Month"}
+              </Button>
+            ))}
           <Button
             variant="outline"
             size="icon"
             className="h-8 w-8"
-            aria-label="Previous month"
-            title="Previous month"
-            onClick={() => setCursor((c) => subMonths(c, 1))}
+            aria-label={`Previous ${view}`}
+            title={`Previous ${view}`}
+            onClick={() => move(-1)}
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
@@ -126,16 +139,18 @@ export function CalendarBoard({ sessions, initialMonth, onSessionClick, legendSt
             variant="outline"
             size="icon"
             className="h-8 w-8"
-            aria-label="Next month"
-            title="Next month"
-            onClick={() => setCursor((c) => addMonths(c, 1))}
+            aria-label={`Next ${view}`}
+            title={`Next ${view}`}
+            onClick={() => move(1)}
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-border">
+      {view === "week" && <WeekTimetable sessions={sessions} cursor={cursor} onSessionClick={onSessionClick} />}
+
+      <div className={cn("overflow-hidden rounded-xl border border-border", view === "week" && "hidden")}>
         <div className="grid grid-cols-7 bg-muted/50 text-center text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
             <div key={d} className="py-2">
@@ -250,7 +265,7 @@ export function CalendarBoard({ sessions, initialMonth, onSessionClick, legendSt
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-muted/40 px-3 py-2.5">
+      <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-muted/40 px-3 py-2.5", view === "week" && "hidden")}>
         {legendStatuses.map((status) => (
           <div key={status} className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
             <span className={cn("h-2 w-2 rounded-full", SESSION_STATUS_COLOR[status])} />

@@ -321,7 +321,7 @@ export default function TeacherMyClasses() {
         </TabsContent>
 
         <TabsContent value="calendar">
-          <CalendarBoard sessions={calendarEvents} initialMonth={apiEnabled() ? new Date() : new Date(2026, 6, 1)} onSessionClick={(s) => s.status !== "holiday" && s.status !== "leave" && setSelected(s)} />
+          <CalendarBoard timetable sessions={calendarEvents} initialMonth={apiEnabled() ? new Date() : new Date(2026, 6, 1)} onSessionClick={(s) => s.status !== "holiday" && s.status !== "leave" && setSelected(s)} />
         </TabsContent>
       </Tabs>
 
