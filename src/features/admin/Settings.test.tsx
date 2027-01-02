@@ -165,42 +165,6 @@ describe("tabs that save on their own", () => {
     expect(await screen.findByText("Couldn't load the leave allowances")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add Allowance" })).toBeDisabled();
   });
-
-  it("won't save classroom settings that didn't load", async () => {
-    vi.mocked(listIntegrations).mockRejectedValue(down());
-    show("integrations");
-
-    expect(await screen.findByText("Couldn't load the classroom settings")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Domain")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save Jitsi Settings" })).toBeDisabled();
-  });
-
-  it("keeps classroom fields the form doesn't show", async () => {
-    vi.mocked(listIntegrations).mockResolvedValue([
-      {
-        id: "i-1",
-        key: "jitsi",
-        name: "Jitsi Meet",
-        category: "VideoConferencing",
-        description: null,
-        isEnabled: true,
-        isSystem: true,
-        config: { domain: "meet.example.com", appSecret: "••••1234", extraField: "keep-me" },
-      } as never,
-    ]);
-    show("integrations");
-    fireEvent.change(await screen.findByLabelText("Domain"), { target: { value: "new.example.com" } });
-    await userEvent.click(screen.getByRole("button", { name: "Save Jitsi Settings" }));
-
-    await waitFor(() =>
-      expect(updateIntegration).toHaveBeenCalledWith(
-        "i-1",
-        expect.objectContaining({
-          config: expect.objectContaining({ domain: "new.example.com", appSecret: "••••1234", extraField: "keep-me" }),
-        })
-      )
-    );
-  });
 });
 
 it("offers the personal text size even when the shared settings fail to load", async () => {

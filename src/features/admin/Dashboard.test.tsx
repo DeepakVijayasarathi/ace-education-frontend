@@ -20,7 +20,7 @@ vi.mock("@/api/sessions", async (importOriginal) => ({
 }));
 vi.mock("@/components/PayoutApprovalsBanner", () => ({ PayoutApprovalsBanner: () => null }));
 vi.mock("@/components/MonthlyNumbersPanel", () => ({ MonthlyNumbersPanel: () => null }));
-vi.mock("@/components/PersonalMeetingButton", () => ({ PersonalMeetingButton: () => null }));
+
 
 const summary = {
   totalStudents: 42,

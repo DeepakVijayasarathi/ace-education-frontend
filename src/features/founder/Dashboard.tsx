@@ -27,7 +27,6 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { PageHeader } from "@/components/PageHeader";
-import { PersonalMeetingButton } from "@/components/PersonalMeetingButton";
 import { KpiCard } from "@/components/KpiCard";
 import { MonthlyNumbersPanel } from "@/components/MonthlyNumbersPanel";
 import { ChartCard, shortLabel } from "@/components/ChartCard";
@@ -186,7 +185,6 @@ export default function FounderDashboard() {
         eyebrow="Founder Dashboard"
         title={`Good to see you, ${userName.split(" ")[0]}`}
         description={`Everything about ${brand.name} in one place — enrollment, academic operations, revenue and business health.`}
-        actions={<PersonalMeetingButton />}
       />
 
       {/* Business snapshot — the handful of numbers a founder checks first */}

@@ -25,7 +25,7 @@ import { getChildById } from "@/data/children";
 import { apiEnabled, userMessage } from "@/lib/api";
 import { useApiData } from "@/api/hooks";
 import { usePortalBase } from "@/lib/portalBase";
-import { getJitsiJoin, listSessions, monthWindow, toFrontendSession } from "@/api/sessions";
+import { listSessions, monthWindow, toFrontendSession } from "@/api/sessions";
 import { parseCancellation } from "@/lib/cancelledBy";
 import { familyTimes } from "@/lib/familyTime";
 import { createHoliday, deleteHoliday, listHolidays, reconcileHolidays, listLeave, type ApiHoliday, type ApiLeaveRequest } from "@/api/academicOps";
@@ -73,26 +73,16 @@ export default function AdminAcademicCalendar() {
   const [reconciling, setReconciling] = useState(false);
   const [deletingHolidayId, setDeletingHolidayId] = useState<string | null>(null);
   const [holidayDeleteTarget, setHolidayDeleteTarget] = useState<ApiHoliday | null>(null);
-  const [joining, setJoining] = useState(false);
 
   // Admin-team monitor join: available for any upcoming or ongoing class at any time (not
   // just the 10-minute pre-start window families get) and lands straight in the room as a
   // moderator, so there's no lobby approval to wait for.
-  async function handleJoin(session: ClassSession) {
+  function handleJoin(session: ClassSession) {
     if (!apiEnabled()) {
       toast({ variant: "success", title: "Demo mode", description: "Joining a live class needs the API connected." });
       return;
     }
-    setJoining(true);
-    try {
-      const join = await getJitsiJoin(session.id);
-      // The in-app monitor view (StaffLiveClassroom), not a raw Jitsi tab — see its doc comment.
-      window.open(`/staff/live/${join.sessionId}`, "_blank", "noopener");
-    } catch (err) {
-      toast({ variant: "error", title: "Couldn't join this class", description: userMessage(err, "Please try again.") });
-    } finally {
-      setJoining(false);
-    }
+    window.open(`/staff/live/${session.id}`, "_blank", "noopener");
   }
 
   async function handleAddHoliday() {
@@ -324,9 +314,9 @@ export default function AdminAcademicCalendar() {
                     <Link to={`${base}/sessions`}>Manage in Sessions</Link>
                   </Button>
                 )}
-                {(selected.status === "scheduled" || selected.status === "demo") && selected.meetingRoomId && (
-                  <Button disabled={joining} onClick={() => void handleJoin(selected)}>
-                    {joining ? <Loader2 className="h-4 w-4 animate-spin" /> : <Video className="h-4 w-4" />} Join Class
+                {(selected.status === "scheduled" || selected.status === "demo") && (
+                  <Button onClick={() => handleJoin(selected)}>
+                    <Video className="h-4 w-4" /> Join Class
                   </Button>
                 )}
               </DialogFooter>

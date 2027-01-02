@@ -4,7 +4,6 @@ import { holidayNameFromReason } from "@/lib/cancelledBy";
 import { utcIsoToLocalDateTime } from "@/lib/datetime";
 import type { ClassSession, SessionStatus } from "@/types";
 import type { PagedResult } from "@/api/types";
-import type { PersonalRoomRecording } from "@/api/account";
 
 export interface ApiClassSession {
   id: string;
@@ -253,76 +252,8 @@ export async function listMyRecordings(page: number, pageSize: number, date?: st
   return apiFetch<PagedResult<ApiRecordingListItem>>(`/api/sessions/mine/recordings?${params.toString()}`);
 }
 
-/**
- * Unregisters a recording (Admin only). Only removes the database row — the underlying
- * file in storage isn't touched, so this stops the recording from showing up anywhere in
- * the app rather than reclaiming storage space.
- */
-/** Admin only: every member's Personal Meeting Room recordings, newest first. */
-export async function listAllPersonalRoomRecordings(page: number, pageSize: number): Promise<PagedResult<PersonalRoomRecording>> {
-  return apiFetch<PagedResult<PersonalRoomRecording>>(`/api/sessions/recordings/personal?page=${page}&pageSize=${pageSize}`);
-}
-
-/** Admin only: removes any member's Personal Meeting Room recording. */
-export async function deletePersonalRoomRecording(recordingId: string): Promise<void> {
-  await apiFetch(`/api/sessions/recordings/personal/${recordingId}`, { method: "DELETE" });
-}
-
 export async function deleteRecording(sessionId: string, recordingId: string): Promise<void> {
   await apiFetch(`/api/sessions/${sessionId}/recordings/${recordingId}`, { method: "DELETE" });
-}
-
-export interface ApiClassroomSettings {
-  domain: string;
-  autoRecordEnabled: boolean;
-  /** Admin-managed via Settings → Integrations → Jitsi Meet ("defaultLobby") — on means the
-   *  teacher's own join automatically turns on the waiting room, so a student can't land
-   *  straight into an unattended room before the teacher's there. */
-  defaultLobbyEnabled: boolean;
-}
-
-/**
- * Non-secret Jitsi settings for whoever is about to join a live class. `autoRecordEnabled`
- * is admin-managed via Settings → Integrations → Jitsi Meet ("autoRecord" config field) —
- * on means the classroom auto-starts recording when the host joins, off means recording is
- * left to the manual "Recording" fallback on teacher My Classes (registerRecording above).
- */
-export async function getClassroomSettings(): Promise<ApiClassroomSettings> {
-  return apiFetch<ApiClassroomSettings>("/api/sessions/classroom-settings");
-}
-
-export interface ApiJitsiJoin {
-  /** The session this join is actually for — echoes back whatever id was asked for, UNLESS
-   *  that one has since been rescheduled (edited), in which case this is whatever it turned
-   *  into. Callers MUST switch to using this id for anything else session-scoped for the rest
-   *  of the call (the classroom hub join, engagement posts, complete-session, recording
-   *  registration) — see JitsiLive.tsx's own use of it for why. */
-  sessionId: string;
-  room: string;
-  domain: string;
-  /** Null until an admin configures the "jitsi" integration's appId/appSecret. */
-  token: string | null;
-  /** Advisory only — nothing actually cuts the call off at this time (no duration cap on
-   *  the self-hosted Jitsi deployment, see Docs/LONG_DURATION_SESSIONS.md). Used to warn
-   *  the teacher when the scheduled time is up. */
-  scheduledEndAtUtc: string;
-  /** True for a Demo-type session — auto-recording is scoped to real, Regular classes only. */
-  isDemo: boolean;
-  /** Display names of every active Admin/RM/Coordinator/Counselor/Admission/Management user.
-   *  Only populated for a teacher/admin caller; the classroom auto-admits a waiting-room knock
-   *  from any of these so staff enter without the teacher having to let them in. */
-  staffNames?: string[];
-}
-
-/**
- * Authorizes the caller for this exact session (same check as the classroom SignalR hub:
- * Admin, the assigned teacher, or a parent with a child enrolled in the session's batch)
- * and returns a signed, room-scoped join token when the deployment is configured for one.
- * Call this right before joining rather than trusting a room name carried in route state —
- * defense in depth, and the only source of a usable token.
- */
-export async function getJitsiJoin(sessionId: string): Promise<ApiJitsiJoin> {
-  return apiFetch<ApiJitsiJoin>(`/api/sessions/${sessionId}/jitsi-join`);
 }
 
 export interface ApiGuestLinkStudent {
@@ -357,62 +288,6 @@ export async function createGuestLink(sessionId: string, childId?: string): Prom
     body: JSON.stringify({ childId }),
   });
   return url;
-}
-
-export interface ApiGuestJoin {
-  sessionId: string;
-  /** Set only when the link was bound to a student whose enrollment was still active at open time. */
-  childId: string | null;
-  room: string;
-  domain: string;
-  token: string | null;
-  /** Pre-filled with the enrolled child's name for a student-bound link; "Guest" for a generic one. */
-  displayName: string;
-  /** True for a student-bound link — the bridge page should skip its own name-entry step
-   *  entirely and join straight in with `displayName` already set. */
-  skipPrejoin: boolean;
-  /** Demo lead's own link: joins with the mic on (see JitsiLive startWithAudioMuted). */
-  isDemoGuest?: boolean;
-  /** ClassroomHub-only token (passed to JitsiLive's `hubToken` prop, same mechanism the Jibri
-   *  recording-observer page already uses) — lets the guest join the real interactive
-   *  classroom (whiteboard, quiz, roster, gamification), not a bare Jitsi call. */
-  hubToken: string;
-}
-
-/**
- * Anonymous: resolves a Guest Link token into a live Jitsi join. Called only from the public
- * /guest-join bridge page (GuestJoin.tsx) — never by a logged-in user, and never carries an
- * auth token even if one happens to be present in this browser. Re-checked against the
- * session's LIVE status on the backend every time, so the same link can 401/400 once the class
- * ends or is marked Completed, even well before whatever the token's own expiry is.
- */
-export async function guestJoin(token: string): Promise<ApiGuestJoin> {
-  return apiFetch<ApiGuestJoin>("/api/sessions/guest-join", {
-    method: "POST",
-    body: JSON.stringify({ token }),
-  });
-}
-
-export interface ApiRecordingObserverJoin {
-  /** A ClassSession id — or, when `isPersonalRoom`, the room owner's account id. */
-  sessionId: string;
-  isPersonalRoom: boolean;
-  room: string;
-  domain: string;
-  token: string | null;
-  hubToken: string | null;
-  expiresAtUtc: string;
-}
-
-/**
- * Called by RecordingObserver.tsx — the page nginx on the Jitsi server proxies Jibri's own
- * headless-Chrome navigation to instead of the bare Jitsi Meet SPA (see
- * docs/JITSI_ARCHITECTURE.md's recording-observer section). No signed-in caller; the backend
- * authorizes by "is there an InProgress ClassSession for this room right now" instead.
- * Returns undefined (backend 204s) when there's no such session — nothing for Jibri to join.
- */
-export async function getRecordingObserverJoin(room: string): Promise<ApiRecordingObserverJoin | undefined> {
-  return apiFetch<ApiRecordingObserverJoin | undefined>(`/api/sessions/recordings/observer-join?room=${encodeURIComponent(room)}`);
 }
 
 // A freshly-generated batch's whole schedule is created in one shot (GenerateScheduleAsync

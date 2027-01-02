@@ -21,7 +21,6 @@ import {
 } from "recharts";
 import { PageHeader } from "@/components/PageHeader";
 import { PayoutApprovalsBanner } from "@/components/PayoutApprovalsBanner";
-import { PersonalMeetingButton } from "@/components/PersonalMeetingButton";
 import { KpiCard } from "@/components/KpiCard";
 import { ChartCard } from "@/components/ChartCard";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -97,7 +96,6 @@ export default function ManagementDashboard() {
         eyebrow="Executive Overview"
         title={`Good to see you, ${userName.split(" ")[0]}`}
         description={`A curated view of enrollment, revenue and retention health across ${brand.name} — as of ${formatDate(TODAY, "long")}.`}
-        actions={<PersonalMeetingButton />}
       />
       <PayoutApprovalsBanner />
 

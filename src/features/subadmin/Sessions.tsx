@@ -32,7 +32,7 @@ import { getUserTimeZoneAbbreviation, localToUtcIso } from "@/lib/datetime";
 import { CHART_PALETTE } from "@/lib/roles";
 import { apiEnabled, userMessage } from "@/lib/api";
 import { useApiData } from "@/api/hooks";
-import { cancelSession, correctSessionToCancelled, getJitsiJoin, listSessions, sessionWindow, rescheduleSession, scheduleSession, toFrontendSession } from "@/api/sessions";
+import { cancelSession, correctSessionToCancelled, listSessions, sessionWindow, rescheduleSession, scheduleSession, toFrontendSession } from "@/api/sessions";
 import { staffCanJoin } from "@/lib/staffJoin";
 import { parseCancellation } from "@/lib/cancelledBy";
 import { familyTimes } from "@/lib/familyTime";
@@ -115,7 +115,6 @@ export default function SubAdminSessions() {
   const [addMakeUp, setAddMakeUp] = useState(true);
   const [recordingsFor, setRecordingsFor] = useState<ClassSession | null>(null);
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(null);
-  const [joiningId, setJoiningId] = useState<string | null>(null);
   const [classLinkSession, setClassLinkSession] = useState<ClassSession | null>(null);
   const [guestLinkSession, setGuestLinkSession] = useState<ClassSession | null>(null);
 
@@ -259,21 +258,12 @@ export default function SubAdminSessions() {
     }
   }
 
-  const joinSession = useCallback(async (session: ClassSession) => {
+  const joinSession = useCallback((session: ClassSession) => {
     if (!usingApi) {
       notify(true, "Demo mode — no live class to actually join.");
       return;
     }
-    setJoiningId(session.id);
-    try {
-      const join = await getJitsiJoin(session.id);
-      // The in-app monitor view (StaffLiveClassroom), not a raw Jitsi tab — see its doc comment.
-      window.open(`/staff/live/${join.sessionId}`, "_blank", "noopener");
-    } catch (err) {
-      notify(false, userMessage(err, "Couldn't join this class."));
-    } finally {
-      setJoiningId(null);
-    }
+    window.open(`/staff/live/${session.id}`, "_blank", "noopener");
   }, [usingApi, notify]);
 
   const columns: DataTableColumn<ClassSession>[] = useMemo(
@@ -423,14 +413,13 @@ export default function SubAdminSessions() {
                   )}
                   <Button
                     size="sm"
-                    disabled={joiningId === row.id}
                     onClick={(e) => {
                       e.stopPropagation();
                       joinSession(row);
                     }}
                   >
                     <Video className="h-3.5 w-3.5" />
-                    {joiningId === row.id ? "Joining…" : "Join"}
+                    Join
                   </Button>
                 </>
               )}
@@ -485,7 +474,7 @@ export default function SubAdminSessions() {
           ),
       },
     ],
-    [enrolledByBatchId, joiningId, canManage, canCancelDemos, canGuestLink, joinSession]
+    [enrolledByBatchId, canManage, canCancelDemos, canGuestLink, joinSession]
   );
 
   return (

@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip as RTooltip, ResponsiveContainer, Cell, LabelList } from "recharts";
 import { PageHeader } from "@/components/PageHeader";
-import { PersonalMeetingButton } from "@/components/PersonalMeetingButton";
 import { KpiCard } from "@/components/KpiCard";
 import { ChartCard } from "@/components/ChartCard";
 import { SessionStatusBadge } from "@/components/StatusBadge";
@@ -112,7 +111,6 @@ export default function AdmissionDashboard() {
         description="Your demo-to-enrollment pipeline at a glance — scheduling, feedback, follow-ups and conversions."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <PersonalMeetingButton />
             <Button asChild>
               <Link to={`${base}/demo-scheduling`}>
                 <CalendarClock className="h-4 w-4" />

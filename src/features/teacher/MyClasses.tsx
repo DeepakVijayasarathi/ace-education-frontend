@@ -91,11 +91,7 @@ export default function TeacherMyClasses() {
   const [notesFor, setNotesFor] = useState<ClassSession | null>(null);
   const [notesDraft, setNotesDraft] = useState("");
   const [savingNotes, setSavingNotes] = useState(false);
-  // "Start Class"/"Start Demo" navigates straight into JitsiLive, whose own init (external
-  // script load, join-token fetch, iframe init) takes a few real seconds with nothing on this
-  // page changing in the meantime — a click that visibly did nothing invites a second, third
-  // click while still waiting. Tracks which session was just clicked so only that one button
-  // disables itself and reads "Starting…" for the moment the navigation takes to land.
+  // Which class was just started, so its button can't be pressed twice while the page opens.
   const [startingId, setStartingId] = useState<string | null>(null);
 
   // Calendar-only: holidays/leave aren't real classes, so they're kept out of allSessions
@@ -116,14 +112,11 @@ export default function TeacherMyClasses() {
     [allSessions, holidays, approvedLeave]
   );
 
-  // Real sessions launch straight into the Jitsi room; mock sessions open the demo classroom
   const startClass = useCallback(
     (session: ClassSession) => {
       if (startingId === session.id) return;
       setStartingId(session.id);
-      navigate(`/teacher/live/${session.id}`, {
-        state: session.meetingRoomId ? { room: session.meetingRoomId, title: session.title } : undefined,
-      });
+      navigate(`/teacher/live/${session.id}`);
     },
     [navigate, startingId]
   );

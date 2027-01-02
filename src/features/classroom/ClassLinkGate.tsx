@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ExternalLink, Loader2, MonitorPlay } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Logo } from "@/components/Logo";
@@ -14,7 +16,7 @@ import {
   type TeacherReviewReason,
 } from "@/api/sessions";
 import { TEACHER_CLASS_STATUS_OPTIONS, type TeacherClassStatus } from "@/lib/teacherClassStatus";
-import { classLinkJoin, type ApiClassLinkJoin } from "@/api/classLinks";
+import { classLinkJoin, saveClassLink, type ApiClassLinkJoin } from "@/api/classLinks";
 
 const REASONS: [TeacherReviewReason, string][] = [
   ["ParentCancelled", "Parent cancelled"],
@@ -25,11 +27,15 @@ const REASONS: [TeacherReviewReason, string][] = [
 
 const SELECT = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground";
 
+/** How often a student waiting for the link checks whether it has been added. */
+const WAIT_MS = 30_000;
+
 /**
- * Sits in front of a live class page. When the class has its own meeting link, everyone is
- * sent there (the teacher keeps this page open to end the class); otherwise the Jitsi classroom renders.
+ * The class page. Everyone is sent to the meeting link (Zoom, Google Meet, ...) the teacher or the
+ * office added; the teacher keeps this page open to end the class. Without a link, staff and the
+ * teacher can add it here, and a student waits for it.
  */
-export default function ClassLinkGate({ home, children }: { home: string; children: ReactNode }) {
+export default function ClassLinkGate({ home, canAddLink = false }: { home: string; canAddLink?: boolean }) {
   const { sessionId } = useParams();
   const navigate = useNavigate();
   const [join, setJoin] = useState<ApiClassLinkJoin | null>(null);
@@ -49,7 +55,12 @@ export default function ClassLinkGate({ home, children }: { home: string; childr
 
   useEffect(load, [load]);
 
-  if (join && !join.url) return <>{children}</>;
+  const waiting = !!join?.sessionId && !join.url && !canAddLink;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setInterval(load, WAIT_MS);
+    return () => clearInterval(timer);
+  }, [waiting, load]);
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background px-6 py-10 text-center">
@@ -66,6 +77,21 @@ export default function ClassLinkGate({ home, children }: { home: string; childr
         <>
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           <p className="text-sm text-muted-foreground">Opening your class…</p>
+        </>
+      ) : !join.url ? (
+        <>
+          <h1 className="text-xl font-semibold text-foreground">This class has no link yet</h1>
+          {canAddLink && join.sessionId ? (
+            <AddLink sessionId={join.sessionId} onSaved={load} />
+          ) : (
+            <p className="max-w-md text-sm text-muted-foreground">
+              Your teacher has not added the class link yet. Keep this page open and the class will open when it is ready.
+            </p>
+          )}
+          <div className="flex gap-2">
+            {!canAddLink && <Button onClick={load}>Check again</Button>}
+            <Button variant="outline" onClick={() => navigate(home, { replace: true })}>Go back</Button>
+          </div>
         </>
       ) : (
         <>
@@ -92,6 +118,46 @@ export default function ClassLinkGate({ home, children }: { home: string; childr
         </>
       )}
     </div>
+  );
+}
+
+function AddLink({ sessionId, onSaved }: { sessionId: string; onSaved: () => void }) {
+  const [link, setLink] = useState("");
+  const [repeat, setRepeat] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit() {
+    setBusy(true);
+    setError(null);
+    try {
+      await saveClassLink(sessionId, link.trim(), repeat);
+      onSaved();
+    } catch (err) {
+      setError(userMessage(err, "Couldn't save the link."));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form
+      className="flex w-full max-w-md flex-col gap-3 rounded-xl border border-border bg-card p-5 text-left"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <div className="grid gap-1.5">
+        <Label htmlFor="add-class-link">Zoom, Google Meet or other link</Label>
+        <Input id="add-class-link" required inputMode="url" maxLength={1000} placeholder="https://zoom.us/j/123456789" value={link} onChange={(e) => setLink(e.target.value)} />
+      </div>
+      <div className="flex items-start gap-2.5">
+        <Checkbox id="add-class-link-repeat" className="mt-0.5" checked={repeat} onCheckedChange={(v) => setRepeat(v === true)} />
+        <Label htmlFor="add-class-link-repeat" className="leading-snug">If this is a batch, use it for all its classes for 30 days</Label>
+      </div>
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <Button type="submit" disabled={busy || !link.trim()}>{busy ? "Saving…" : "Save link and open class"}</Button>
+    </form>
   );
 }
 

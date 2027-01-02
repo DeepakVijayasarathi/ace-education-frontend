@@ -424,7 +424,6 @@ function UpcomingRow({ session, onCancelled }: { session: ClassSession; onCancel
           <Button size="sm" asChild>
             <Link
               to={`/parent/live/${session.id}`}
-              state={session.meetingRoomId ? { room: session.meetingRoomId, title: session.title } : undefined}
             >
               <Video className="h-3.5 w-3.5" /> {t("parent.join")}
             </Link>

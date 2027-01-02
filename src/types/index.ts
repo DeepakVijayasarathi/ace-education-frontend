@@ -123,7 +123,7 @@ export interface ClassSession {
   type: CourseType;
   recordingAvailable?: boolean;
   recordingExpiresOn?: string;
-  /** Jitsi room id from the backend; present only on API-backed sessions. */
+  /** Internal room id from the backend; present only on API-backed sessions. */
   meetingRoomId?: string;
   /** The teacher's own meeting link (Zoom, Google Meet, ...); staff views only. */
   meetingLink?: string;

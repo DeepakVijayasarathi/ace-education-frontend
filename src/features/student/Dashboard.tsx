@@ -170,7 +170,6 @@ function StudentHome({ child, familyChildren }: { child: SessionChild; familyChi
                       directly, so this no longer forces an extra trip through Schedule. */}
                   <Link
                     to={`/parent/live/${todaySession.id}`}
-                    state={todaySession.meetingRoomId ? { room: todaySession.meetingRoomId, title: todaySession.title } : undefined}
                   >
                     <Video className="h-4 w-4" />
                     Join Class

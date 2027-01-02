@@ -19,7 +19,6 @@ import {
   Users,
 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { PersonalMeetingButton } from "@/components/PersonalMeetingButton";
 import { KpiCard } from "@/components/KpiCard";
 import { ScheduleConflictsPanel } from "@/components/ScheduleConflictsPanel";
 import { Card, CardContent } from "@/components/ui/card";
@@ -343,7 +342,6 @@ export default function SubAdminDashboard() {
         description="You're signed in with permission-based access — a delegated slice of the Admin console. Everything on this page reflects exactly what your Admin has granted you, nothing more."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <PersonalMeetingButton />
             <Button asChild variant="outline">
               <Link to={`${base}/permissions`}>
                 <ShieldCheck className="h-4 w-4" />

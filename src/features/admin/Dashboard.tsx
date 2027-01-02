@@ -26,7 +26,6 @@ import {
 } from "recharts";
 import { DashboardOverview } from "@/features/admin/DashboardOverview";
 import { PayoutApprovalsBanner } from "@/components/PayoutApprovalsBanner";
-import { PersonalMeetingButton } from "@/components/PersonalMeetingButton";
 import { KpiCard } from "@/components/KpiCard";
 import { MonthlyNumbersPanel } from "@/components/MonthlyNumbersPanel";
 import { ChartCard } from "@/components/ChartCard";
@@ -172,7 +171,6 @@ export default function AdminDashboard() {
           {more ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
           {more ? "Hide more numbers" : "Show more numbers"}
         </Button>
-        <PersonalMeetingButton />
       </div>
 
       {more && (<>

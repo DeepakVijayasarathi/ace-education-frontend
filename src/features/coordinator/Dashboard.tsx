@@ -9,7 +9,6 @@ import {
   Sparkles,
 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { PersonalMeetingButton } from "@/components/PersonalMeetingButton";
 import { KpiCard } from "@/components/KpiCard";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
@@ -112,7 +111,6 @@ export default function CoordinatorDashboard() {
         description="Today's academic operations at a glance — sessions, teacher availability and anything that needs your attention."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <PersonalMeetingButton />
             <Button asChild>
               <Link to={`${base}/calendar`}>
                 Open Academic Calendar <ArrowRight className="h-4 w-4" />

@@ -13,7 +13,7 @@ pipeline {
             steps {
                 sh '''
                     set -a; . /opt/ace/.env; set +a
-                    sed -i "s/api\\.CHANGE-ME\\.invalid/$API_HOST/g; s/storage\\.CHANGE-ME\\.invalid/$API_HOST/g; s/jitsi\\.CHANGE-ME\\.invalid/$PORTAL_HOST/g" .env.production nginx.conf
+                    sed -i "s/api\\.CHANGE-ME\\.invalid/$API_HOST/g; s/storage\\.CHANGE-ME\\.invalid/$API_HOST/g" .env.production nginx.conf
                 '''
             }
         }

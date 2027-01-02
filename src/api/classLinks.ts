@@ -2,7 +2,7 @@ import { apiFetch } from "@/lib/api";
 
 export interface ApiClassLinkJoin {
   sessionId: string;
-  /** Null when nobody added a link: the class runs in the built-in classroom. */
+  /** Null until the teacher or the office adds a link. */
   url: string | null;
   /** The class's own teacher, who ends the class from the portal. */
   isHost: boolean;

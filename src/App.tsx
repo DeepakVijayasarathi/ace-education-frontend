@@ -137,13 +137,8 @@ const ParentBilling = lazy(() => import("@/features/parent/Billing"));
 const ParentNotifications = lazy(() => import("@/features/parent/Notifications"));
 
 const ClassLinkGate = lazy(() => import("@/features/classroom/ClassLinkGate"));
-const LiveClassroom = lazy(() => import("@/features/classroom/LiveClassroom"));
-const StaffLiveClassroom = lazy(() => import("@/features/classroom/StaffLiveClassroom"));
-const PersonalMeetingRoom = lazy(() => import("@/features/classroom/PersonalMeetingRoom"));
-const RecordingObserver = lazy(() => import("@/features/classroom/RecordingObserver"));
 const GuestJoin = lazy(() => import("@/features/public/GuestJoin"));
 const ViewAsHandoff = lazy(() => import("@/features/public/ViewAsHandoff"));
-const PersonalRoomGuestJoin = lazy(() => import("@/features/public/PersonalRoomGuestJoin"));
 
 const SubAdminDashboard = lazy(() => import("@/features/subadmin/Dashboard"));
 const SubAdminPermissions = lazy(() => import("@/features/subadmin/Permissions"));
@@ -237,16 +232,12 @@ export default function App() {
             <Route path="/verify-certificate" element={<VerifyCertificate />} />
             <Route path="/verify-certificate/:code" element={<VerifyCertificate />} />
 
-            {/* Immersive, full-screen classroom — rendered outside the portal shell */}
-            {/* Admin-team monitor view of a live class (Join Class from Sessions/Calendar) — the
-                embedded classroom instead of a raw Jitsi tab; see StaffLiveClassroom.tsx. */}
+            {/* A class opens on the meeting link its teacher or the office added, outside the portal shell. */}
             <Route
               path="/staff/live/:sessionId"
               element={
                 <RequireAuth role="admin" also={["subadmin", "management", "coordinator", "admission", "itadmin", "executive"]}>
-                  <ClassLinkGate home="/">
-                    <StaffLiveClassroom />
-                  </ClassLinkGate>
+                  <ClassLinkGate home="/" canAddLink />
                 </RequireAuth>
               }
             />
@@ -254,9 +245,7 @@ export default function App() {
               path="/teacher/live/:sessionId"
               element={
                 <RequireAuth role="teacher">
-                  <ClassLinkGate home="/teacher">
-                    <LiveClassroom mode="teacher" />
-                  </ClassLinkGate>
+                  <ClassLinkGate home="/teacher" canAddLink />
                 </RequireAuth>
               }
             />
@@ -264,41 +253,15 @@ export default function App() {
               path="/parent/live/:sessionId"
               element={
                 <RequireAuth role="student">
-                  <ClassLinkGate home="/parent">
-                    <LiveClassroom mode="student" />
-                  </ClassLinkGate>
+                  <ClassLinkGate home="/parent" />
                 </RequireAuth>
               }
             />
-            {/* Loaded only by Jibri's own headless Chrome (proxied here by nginx on the Jitsi
-                server — see docs/JITSI_ARCHITECTURE.md's recording-observer section), never by
-                a real signed-in user — deliberately outside RequireAuth, which would otherwise
-                bounce Jibri's anonymous session to /login. */}
-            <Route path="/recording/observer/:roomName" element={<RecordingObserver />} />
-            {/* "Copy Guest Link" bridge page (RM/Admin/Coordinator Sessions and Calendar
-                screens) — a caretaker opening a copied link never logs in, so this has to sit
-                outside RequireAuth the same way the Jibri route above does; see GuestJoin.tsx's
-                own doc comment for why it hands off to raw Jitsi rather than the in-app classroom. */}
+            {/* "Copy Guest Link" page: a caretaker opening a copied link never logs in, so it sits outside RequireAuth. */}
             <Route path="/guest-join" element={<GuestJoin />} />
             {/* The new tab a Relationship Manager's "View as parent" opens (lib/viewAs.ts) —
                 it receives its read-only session from the opener, so no login here either. */}
             <Route path="/view-as" element={<ViewAsHandoff />} />
-            {/* A Personal Meeting Room's invite link (UsersController.MyMeetingRoomShortLink) --
-                same reasoning as /guest-join just above: a caretaker/guest opening a shared link
-                never logs in, so this sits outside RequireAuth too. */}
-            <Route path="/join/personal/:ownerId" element={<PersonalRoomGuestJoin />} />
-            <Route
-              path="/meet/personal"
-              element={
-                // Every role the "My meeting link" / Start button (PersonalMeetingButton)
-                // actually appears on — staff (and teachers, for an ad-hoc parent chat
-                // outside a scheduled class) who need an on-demand video room. Parent/
-                // Student stay off this list — they only ever join a real scheduled class.
-                <RequireAuth role="admin" also={["subadmin", "management", "coordinator", "admission", "teacher"]}>
-                  <PersonalMeetingRoom />
-                </RequireAuth>
-              }
-            />
 
             <Route path="/admin" element={<RequireAuth role="admin"><AppShell role="admin"><Outlet /></AppShell></RequireAuth>}>
               {staffFeatureRoutes(true)}

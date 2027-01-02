@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Copy, Video } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { apiEnabled, userMessage } from "@/lib/api";
 import { ROLE_META } from "@/lib/roles";
 import { useSession } from "@/state/session";
-import { getMyAccount, getMyMeetingRoomShortLink, updateMyAccount } from "@/api/account";
+import { getMyAccount, updateMyAccount } from "@/api/account";
 import { changePin } from "@/api/auth";
 import { getCalendarFeedUrl } from "@/api/sessions";
 import { displayLoginId } from "@/lib/parentLogin";
@@ -21,7 +21,7 @@ const TIMEZONES = ["Asia/Kolkata", "Asia/Dubai", "Europe/London", "America/New_Y
 /**
  * Self-service Account dialog opened from the Topbar (Profile / Preferences) for
  * every role. Profile edits name/phone/timezone; Preferences exposes the personal
- * meeting link and calendar-sync URL. Demo mode shows the session name read-only.
+ * calendar-sync URL. Demo mode shows the session name read-only.
  */
 export function AccountDialog({
   open,
@@ -140,13 +140,10 @@ export function AccountDialog({
     }
   }
 
-  async function copy(kind: "meeting" | "calendar") {
+  async function copyCalendar() {
     try {
-      // The short /m/<slug> redirect, not the raw long Jitsi URL (a full signed JWT in its
-      // fragment) -- that reads as broken/suspicious pasted into WhatsApp or email.
-      const url = kind === "meeting" ? (await getMyMeetingRoomShortLink()).url : await getCalendarFeedUrl();
-      await navigator.clipboard.writeText(url);
-      setCopied(kind);
+      await navigator.clipboard.writeText(await getCalendarFeedUrl());
+      setCopied("calendar");
       setTimeout(() => setCopied(null), 2500);
     } catch {
       setError("Couldn't fetch the link.");
@@ -223,11 +220,7 @@ export function AccountDialog({
             {live && (
               <div className="flex flex-col gap-2">
                 <Label>Quick links</Label>
-                <Button variant="outline" size="sm" className="justify-start gap-2" onClick={() => copy("meeting")}>
-                  {copied === "meeting" ? <Check className="h-3.5 w-3.5" /> : <Video className="h-3.5 w-3.5" />}
-                  {copied === "meeting" ? "Personal meeting link copied" : "Copy my personal meeting link"}
-                </Button>
-                <Button variant="outline" size="sm" className="justify-start gap-2" onClick={() => copy("calendar")}>
+                <Button variant="outline" size="sm" className="justify-start gap-2" onClick={() => copyCalendar()}>
                   {copied === "calendar" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                   {copied === "calendar" ? "Calendar sync link copied" : "Copy my calendar sync link"}
                 </Button>

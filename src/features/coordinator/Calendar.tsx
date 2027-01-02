@@ -29,7 +29,7 @@ import { getChildById } from "@/data/children";
 import { format } from "date-fns";
 import { apiEnabled, userMessage } from "@/lib/api";
 import { useApiData } from "@/api/hooks";
-import { cancelSession, getJitsiJoin, listSessions, monthWindow, rescheduleSession, scheduleSession, toFrontendSession } from "@/api/sessions";
+import { cancelSession, listSessions, monthWindow, rescheduleSession, scheduleSession, toFrontendSession } from "@/api/sessions";
 import { parseCancellation } from "@/lib/cancelledBy";
 import { familyTimes } from "@/lib/familyTime";
 import { staffCanJoin } from "@/lib/staffJoin";
@@ -103,8 +103,6 @@ export default function CoordinatorCalendar() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const [holidayOpen, setHolidayOpen] = useState(false);
-  const [joinError, setJoinError] = useState<string | null>(null);
-  const [joining, setJoining] = useState(false);
   const [recordingsFor, setRecordingsFor] = useState<ClassSession | null>(null);
   const [classLinkOpen, setClassLinkOpen] = useState(false);
   const [guestLinkOpen, setGuestLinkOpen] = useState(false);
@@ -293,31 +291,8 @@ export default function CoordinatorCalendar() {
     }
   }
 
-  // A bare room URL isn't enough once the Jitsi deployment enforces token verification (see
-  // the backend's JitsiLinkBuilder doc comment) — this authorizes against the session itself
-  // and gets back a signed token, the same way the actual classroom join flow does, instead of
-  // building the link from just the room id carried in this row's own data.
-  async function joinSession(session: ClassSession) {
-    if (!usingApi) {
-      // Demo mode only (no real backend/session behind it) -- but still worth pointing at
-      // the actual configured deployment rather than a hardcoded dev domain that's already
-      // drifted from production once (VITE_JITSI_DOMAIN is ace-education.example in prod, not
-      // this). Same fallback JitsiLive.tsx uses when the env var isn't set.
-      const domain = import.meta.env.VITE_JITSI_DOMAIN || "meet.jit.si";
-      window.open(`https://${domain}/${session.meetingRoomId}`, "_blank", "noopener");
-      return;
-    }
-    setJoining(true);
-    setJoinError(null);
-    try {
-      const join = await getJitsiJoin(session.id);
-      // The in-app monitor view (StaffLiveClassroom), not a raw Jitsi tab — see its doc comment.
-      window.open(`/staff/live/${join.sessionId}`, "_blank", "noopener");
-    } catch (err) {
-      setJoinError(userMessage(err, "Couldn't join this class."));
-    } finally {
-      setJoining(false);
-    }
+  function joinSession(session: ClassSession) {
+    if (usingApi) window.open(`/staff/live/${session.id}`, "_blank", "noopener");
   }
 
   return (
@@ -525,12 +500,11 @@ export default function CoordinatorCalendar() {
                   </Button>
                 )}
                 {staffCanJoin(selected) && (
-                  <Button disabled={joining} onClick={() => joinSession(selected)}>
+                  <Button onClick={() => joinSession(selected)}>
                     <Video className="h-4 w-4" /> Join Class
                   </Button>
                 )}
               </DialogFooter>
-              {joinError && <p role="alert" className="px-6 pb-4 text-sm font-medium text-destructive">{joinError}</p>}
             </>
           )}
         </DialogContent>

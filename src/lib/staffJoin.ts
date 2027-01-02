@@ -12,7 +12,6 @@ const NO_SHOW_JOIN_GRACE_MINUTES = 30;
  * the Join button hid the moment the status flipped to No-Show.
  */
 export function staffCanJoin(session: ClassSession, now: Date = new Date()): boolean {
-  if (!session.meetingRoomId) return false;
   if (session.status === "scheduled" || session.status === "demo") return true;
   if (session.status !== "noshow") return false;
   const start = new Date(localToUtcIso(session.date, session.startTime));

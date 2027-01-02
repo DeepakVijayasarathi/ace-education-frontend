@@ -19,11 +19,9 @@ interface GuestLinkDialogProps {
  * to a parent, grandparent or caretaker who can't log in themselves.
  *
  * Two link shapes, both minted via createGuestLink and both pointing at the public /guest-join
- * bridge page (never straight at Jitsi):
- *  - Pick a student: the link auto-fills their name, skips Jitsi's prejoin screen entirely, and
- *    marks their attendance the moment it's opened.
- *  - "Generic guest link": nobody's bound — the person opening it types their own name at
- *    prejoin, and attendance isn't marked automatically (the teacher marks it by hand).
+ * page, which sends them to the class's meeting link:
+ *  - Pick a student: the link marks their attendance the moment it's opened.
+ *  - "Generic guest link": nobody's bound, so attendance isn't marked automatically (the teacher marks it by hand).
  */
 export function GuestLinkDialog({ session, onClose }: GuestLinkDialogProps) {
   const { toast } = useToast();

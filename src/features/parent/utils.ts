@@ -50,14 +50,8 @@ export function minutesUntilStart(session: ClassSession): number {
 // record show up as a second "Join" button alongside the real, new session.
 const JOINABLE_STATUSES: ClassSession["status"][] = ["scheduled", "demo"];
 
-// This deployment's Jitsi has no duration cap and classes legitimately run past their
-// scheduled slot (JitsiLive.tsx's own "Continue Class" flow exists for exactly that) — so
-// this button can't cut off the instant `duration` elapses, or a teacher/parent who gets
-// disconnected from a class still genuinely running can never rejoin. The backend
-// (SessionService.GetJitsiJoinAsync) is the real, authoritative gate: it allows a rejoin at
-// any time once the session is actually InProgress, and only enforces this window for a
-// session that was never started at all. This button's cutoff just needs to not be *more*
-// restrictive than that — a generous multi-hour grace period, not the exact scheduled length.
+// Classes can run past their slot, and someone who drops out must be able to get back in, so Join
+// stays open for a few hours after the scheduled end. The backend makes the final decision.
 const JOIN_WINDOW_GRACE_HOURS = 3;
 
 /** A class is joinable at any time before it starts until a generous grace period past it —
@@ -73,7 +67,7 @@ export function isJoinable(session: ClassSession): boolean {
  * The teacher's own "Start Class" — open "all the time" (client, reported live): any time before
  * the class, and until 3 hours after its scheduled end even if the system already auto-marked it
  * (No-Show, or Completed because nobody had joined yet). Only a cancelled/moved class is closed.
- * Mirrors SessionService.GetJitsiJoinAsync's teacher rule.
+ * Mirrors the backend's teacher rule.
  */
 export function isTeacherJoinable(session: ClassSession): boolean {
   if (session.status === "cancelled" || session.status === "rescheduled") return false;
